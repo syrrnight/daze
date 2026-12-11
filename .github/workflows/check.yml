@@ -40,9 +40,9 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Test mobile, TV, and shared modules
-        run: ./gradlew :app:testDevDebugUnitTest :tv:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
+        run: bash ./gradlew :app:testDevDebugUnitTest :tv:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
       - name: Build mobile and TV APKs
-        run: ./gradlew :app:assembleDevDebug :tv:assembleDevDebug
+        run: bash ./gradlew :app:assembleDevDebug :tv:assembleDevDebug
       - uses: actions/upload-artifact@v4
         with:
           name: daze-dev-debug
