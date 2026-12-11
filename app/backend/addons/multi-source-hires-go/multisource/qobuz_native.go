@@ -29,6 +29,7 @@ type NativeQobuzResolver struct {
 	Password string
 	PasswordMD5 string
 	TokenFile string
+	Fallback []*NativeQobuzResolver
 	Client *http.Client
 	mu sync.Mutex
 	validatedAt time.Time
@@ -49,6 +50,7 @@ func NewNativeQobuzResolverFromEnv(client *http.Client) *NativeQobuzResolver {
 	appID:=strings.TrimSpace(os.Getenv("QOBUZ_APP_ID"));if appID==""{appID="312369995"}
 	resolver:=&NativeQobuzResolver{BaseURL:base,AppID:appID,AppSecret:secret,UserID:userID,Token:token,Email:email,Password:password,PasswordMD5:passwordMD5,TokenFile:tokenFile,Client:client}
 	resolver.loadTokenFile()
+	resolver.Fallback=loadNativeQobuzAccounts(strings.TrimSpace(os.Getenv("QOBUZ_ACCOUNTS_FILE")),resolver)
 	return resolver
 }
 
@@ -136,7 +138,20 @@ func nativeQobuzPlan(quality string) []int {
 	}
 }
 
-func (r *NativeQobuzResolver) Resolve(ctx context.Context,id,quality string)(*ResolvedStream,error) {
+func (r *NativeQobuzResolver) Resolve(ctx context.Context,id,quality string)(*ResolvedStream,error){
+	if r==nil{return nil,fmt.Errorf("native Qobuz resolver is not configured")}
+	accounts:=append([]*NativeQobuzResolver{r},r.Fallback...)
+	var lastErr error
+	for _,account:=range accounts{
+		stream,err:=account.resolveSingle(ctx,id,quality)
+		if err==nil&&stream!=nil{return stream,nil}
+		if err!=nil{lastErr=err}
+	}
+	if lastErr!=nil{return nil,lastErr}
+	return nil,nil
+}
+
+func (r *NativeQobuzResolver) resolveSingle(ctx context.Context,id,quality string)(*ResolvedStream,error){
 	trackID:=strings.TrimPrefix(strings.TrimSpace(id),"qb:")
 	if !qobuzTrackID.MatchString(trackID){return nil,fmt.Errorf("invalid Qobuz track ID")}
 	if r==nil||r.Client==nil||r.AppSecret==""||((r.Token==""||r.UserID=="")&&(r.Email==""||(r.Password==""&&r.PasswordMD5==""))){return nil,fmt.Errorf("native Qobuz credentials are incomplete")}
@@ -186,3 +201,37 @@ func containsQobuzRestriction(value any)bool{
 }
 func numberAsInt(v any)(int,bool){switch n:=v.(type){case float64:return int(n),n>0;case json.Number:i,e:=n.Int64();return int(i),e==nil&&i>0;case int:return n,n>0};return 0,false}
 func numberAsFloat(v any)(float64,bool){switch n:=v.(type){case float64:return n,n>0;case json.Number:f,e:=n.Float64();return f,e==nil&&f>0};return 0,false}
+
+func loadNativeQobuzAccounts(path string,primary *NativeQobuzResolver)[]*NativeQobuzResolver{
+	if path==""||primary==nil{return nil}
+	info,err:=os.Stat(path)
+	if err!=nil||!info.Mode().IsRegular()||info.Mode().Perm()&0077!=0{return nil}
+	data,err:=os.ReadFile(path);if err!=nil||len(data)>1<<20{return nil}
+	var document struct{Accounts []struct{
+		ID string `json:"id"`
+		Label string `json:"label"`
+		AppID string `json:"app_id"`
+		AppSecret string `json:"app_secret"`
+		UserID string `json:"user_id"`
+		Token string `json:"user_auth_token"`
+		Email string `json:"email"`
+		Password string `json:"password"`
+		PasswordMD5 string `json:"password_md5"`
+		TokenFile string `json:"token_file"`
+		Enabled *bool `json:"enabled"`
+	} `json:"qobuz_accounts"`}
+	if json.Unmarshal(data,&document)!=nil{return nil}
+	accounts:=make([]*NativeQobuzResolver,0,len(document.Accounts))
+	for _,entry:=range document.Accounts{
+		if entry.Enabled!=nil&&!*entry.Enabled{continue}
+		if entry.ID==""{continue}
+		appSecret:=strings.TrimSpace(entry.AppSecret);if appSecret==""{appSecret=primary.AppSecret}
+		appID:=strings.TrimSpace(entry.AppID);if appID==""{appID=primary.AppID}
+		tokenFile:=strings.TrimSpace(entry.TokenFile)
+		if tokenFile==""{tokenFile=filepath.Join(filepath.Dir(path),"qobuz-"+entry.ID+".json")}
+		account:=&NativeQobuzResolver{BaseURL:primary.BaseURL,AppID:appID,AppSecret:appSecret,UserID:strings.TrimSpace(entry.UserID),Token:strings.TrimSpace(entry.Token),Email:strings.TrimSpace(entry.Email),Password:entry.Password,PasswordMD5:strings.TrimSpace(entry.PasswordMD5),TokenFile:tokenFile,Client:primary.Client}
+		account.loadTokenFile()
+		if account.AppSecret!=""&&((account.Token!=""&&account.UserID!="")||(account.Email!=""&&(account.Password!=""||account.PasswordMD5!=""))){accounts=append(accounts,account)}
+	}
+	return accounts
+}
