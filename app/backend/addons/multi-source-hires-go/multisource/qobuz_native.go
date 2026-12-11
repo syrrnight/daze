@@ -5,7 +5,6 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
-	"crypto/subtle"
 	"path/filepath"
 	"fmt"
 	"io"
@@ -140,7 +139,7 @@ func nativeQobuzPlan(quality string) []int {
 func (r *NativeQobuzResolver) Resolve(ctx context.Context,id,quality string)(*ResolvedStream,error) {
 	trackID:=strings.TrimPrefix(strings.TrimSpace(id),"qb:")
 	if !qobuzTrackID.MatchString(trackID){return nil,fmt.Errorf("invalid Qobuz track ID")}
-	if r==nil||r.Client==nil||r.AppSecret==""||r.Token==""||r.UserID==""{return nil,fmt.Errorf("native Qobuz credentials are incomplete")}
+	if r==nil||r.Client==nil||r.AppSecret==""||((r.Token==""||r.UserID=="")&&(r.Email==""||(r.Password==""&&r.PasswordMD5==""))){return nil,fmt.Errorf("native Qobuz credentials are incomplete")}
 	if err:=r.ensureToken(ctx);err!=nil{return nil,err}
 	var lastErr error
 	for _,formatID:=range nativeQobuzPlan(quality){
