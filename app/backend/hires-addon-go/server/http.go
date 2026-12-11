@@ -17,7 +17,7 @@ import (
 )
 
 // Handler exposes the Go addon HTTP contract and operational endpoints.
-// Search and stream remain unavailable until their provider pool is ported.
+// Qobuz search and stream are available; multi-provider parity is still in progress.
 type Handler struct {
 	settings config.Settings
 	stats *stats.TrafficStats
