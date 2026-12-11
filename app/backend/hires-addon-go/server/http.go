@@ -209,7 +209,7 @@ func (h *Handler) secure(next http.Handler) http.Handler {
 		if r.TLS != nil || (h.settings.TrustProxyHeaders && strings.EqualFold(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]), "https")) {
 			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
-		if (r.Method == http.MethodPost && (r.URL.Path == "/admin/tidal/device" || r.URL.Path == "/admin/tidal/poll" || r.URL.Path == "/admin/tidal/health" || r.URL.Path == "/admin/tidal/logout" || r.URL.Path == "/admin/qobuz/health")) || (r.Method == http.MethodGet && (r.URL.Path == "/admin/tidal/status" || r.URL.Path == "/admin/qobuz/status")) {
+		if (r.Method == http.MethodPost && (r.URL.Path == "/admin/tidal/device" || r.URL.Path == "/admin/tidal/poll" || r.URL.Path == "/admin/tidal/health" || r.URL.Path == "/admin/tidal/logout" || r.URL.Path == "/admin/qobuz/health" || r.URL.Path == "/admin/qobuz/logout")) || (r.Method == http.MethodGet && (r.URL.Path == "/admin/tidal/status" || r.URL.Path == "/admin/qobuz/status")) {
 			next.ServeHTTP(w, r)
 			return
 		}
