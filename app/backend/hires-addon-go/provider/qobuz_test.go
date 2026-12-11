@@ -3,12 +3,10 @@ package provider
 import (
 	"context"
 	"crypto/md5"
-	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/syrrnight/daze/hires-addon/config"
@@ -50,8 +48,6 @@ func TestResolveSignsRequestAndReturnsStream(t *testing.T) {
 	settings.QobuzUserAuthToken = "old-token"
 	settings.QobuzUserID = "42"
 	client := server.Client()
-	// Keep the test TLS trust roots while preserving the production HTTPS check.
-	client.Transport = &http.Transport{TLSClientConfig: &tls.Config{RootCAs: server.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs}}
 	q := NewQobuz(settings, client)
 
 	stream, err := q.Resolve(context.Background(), "qobuz:123456", "max")
@@ -106,8 +102,6 @@ func TestResolveRejectsPreviewAndInsecureURLs(t *testing.T) {
 			settings.QobuzUserAuthToken = "token"
 			settings.QobuzUserID = "42"
 			client := server.Client()
-			transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: server.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs}}
-			client.Transport = transport
 			q := NewQobuz(settings, client)
 			if _, err := q.Resolve(context.Background(), "123456", "max"); err == nil {
 				t.Fatal("Resolve() unexpectedly accepted an unsafe stream")
