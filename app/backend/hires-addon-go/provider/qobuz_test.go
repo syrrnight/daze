@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
@@ -138,6 +139,7 @@ func TestQobuzHealthAndPasswordRecovery(t *testing.T) {
 	settings.QobuzUserID="user-7"
 	settings.QobuzEmail="listener@example.test"
 	settings.QobuzPassword="secret"
+	settings.DataDir=t.TempDir()
 	q:=NewQobuz(settings,server.Client())
 	status:=q.CheckHealth(context.Background())
 	if !status.Configured||!status.Healthy||status.UserID!="user-7"||status.CheckedAt==nil||status.LatencyMS<=0 {
@@ -146,6 +148,16 @@ func TestQobuzHealthAndPasswordRecovery(t *testing.T) {
 	if !passwordLogin { t.Fatal("Qobuz did not recover through password login") }
 	if q.settings.QobuzUserAuthToken!="recovered-token" { t.Fatal("recovered Qobuz token was not retained in memory") }
 	if !q.Status().Healthy { t.Fatal("health snapshot was not retained") }
+	info,err:=os.Stat(settings.TokenPath())
+	if err!=nil { t.Fatalf("recovered credentials were not persisted: %v",err) }
+	if info.Mode().Perm()!=0600 { t.Fatalf("token file permissions = %o, want 600",info.Mode().Perm()) }
+	reloaded:=settings
+	reloaded.QobuzUserAuthToken=""
+	reloaded.QobuzUserID=""
+	restored:=NewQobuz(reloaded,server.Client())
+	if restored.settings.QobuzUserAuthToken!="recovered-token"||restored.settings.QobuzUserID!="user-7" {
+		t.Fatalf("saved Qobuz credentials were not reloaded: token=%q user=%q",restored.settings.QobuzUserAuthToken,restored.settings.QobuzUserID)
+	}
 }
 
 func TestQobuzHealthReportsInvalidSavedTokenWithoutPassword(t *testing.T) {
