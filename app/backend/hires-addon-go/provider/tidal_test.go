@@ -34,6 +34,7 @@ func TestTidalSearchMapsTracks(t *testing.T) {
 	defer server.Close()
 	settings := config.Defaults()
 	settings.TidalAPIBaseURL = server.URL
+	settings.DataDir = t.TempDir()
 	settings.TidalAccessToken = "access-token"
 	settings.TidalCountryCode = "CH"
 	tidal := NewTidal(settings, server.Client())
