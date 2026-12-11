@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"testing"
 
 	"github.com/syrrnight/daze/hires-addon/config"
@@ -64,13 +63,11 @@ func TestTidalDeviceAuthorizationRejectsUnsafeVerificationURL(t *testing.T) {
 
 func TestTidalDevicePollRejectsExpiredCode(t *testing.T) {
 	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
-		_ = json.NewEncoder(w).Encode(map[string]any{"error":"expired_token"})
 		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error":"expired_token"})
 	}))
 	defer server.Close()
 	settings:=config.Defaults();settings.TidalAuthBaseURL=server.URL
-	form:=url.Values{"device_code":{"code"}}
-	_ = form
 	_,err:=NewTidal(settings,server.Client()).PollDeviceLogin(context.Background(),"code")
 	if err==nil {t.Fatal("expected expired device code error")}
 }
