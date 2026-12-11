@@ -19,15 +19,17 @@ func main() {
 	settings, err := config.Load()
 	if err != nil { log.Fatalf("load config: %v", err) }
 	traffic := stats.New(settings.DataDir + string(os.PathSeparator) + "stats.json")
+	handler := server.NewHandler(settings, traffic)
 	httpServer := &http.Server{
 		Addr: ":8080",
-		Handler: server.NewHandler(settings, traffic),
+		Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout: 60 * time.Second,
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	handler.StartBackground(ctx)
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
