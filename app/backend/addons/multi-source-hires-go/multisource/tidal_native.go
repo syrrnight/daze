@@ -340,7 +340,7 @@ func (r *NativeTidalResolver) loadTokenFile(){
 	if json.Unmarshal(data,&state)!=nil{return}
 	if r.AccessToken==""{r.AccessToken=state.AccessToken};if r.RefreshToken==""{r.RefreshToken=state.RefreshToken}
 	if r.ExpiresAt.IsZero()&&state.ExpiresAt>0{r.ExpiresAt=time.Unix(state.ExpiresAt,0)}
-	if r.UserID==""{r.UserID=state.UserID};if r.CountryCode=="US"&&state.CountryCode!=""{r.CountryCode=strings.ToUpper(state.CountryCode)}
+	if r.UserID==""{r.UserID=state.UserID};if (r.CountryCode==""||r.CountryCode=="US")&&state.CountryCode!=""{r.CountryCode=strings.ToUpper(state.CountryCode)}
 }
 
 func (r *NativeTidalResolver) saveTokenFile()error{
