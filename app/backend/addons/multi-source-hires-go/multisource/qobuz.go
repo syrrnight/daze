@@ -12,50 +12,36 @@ import (
 	"time"
 )
 
-var qobuzTrackID = regexp.MustCompile(`^\d+package multisource
-
-import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"net/http"
-	"net/url"
-	"os"
-	"regexp"
-	"strings"
-	"time"
-)
-
-)
+var qobuzTrackID = regexp.MustCompile(`^\d+$`)
 
 type QobuzResolver struct {
 	BaseURL string
-	Client *http.Client
+	Client  *http.Client
 }
 
 type ResolvedStream struct {
-	URL string `json:"url"`
-	Codec string `json:"codec,omitempty"`
-	Container string `json:"container,omitempty"`
-	Manifest string `json:"manifest"`
-	Encrypted bool `json:"encrypted"`
+	URL        string `json:"url"`
+	Codec      string `json:"codec,omitempty"`
+	Container  string `json:"container,omitempty"`
+	Manifest   string `json:"manifest"`
+	Encrypted  bool   `json:"encrypted"`
 	SampleRate uint32 `json:"sampleRate,omitempty"`
-	BitDepth uint8 `json:"bitDepth,omitempty"`
-	Bitrate int64 `json:"bitrate,omitempty"`
-	Format string `json:"format,omitempty"`
-	Quality string `json:"quality,omitempty"`
-	Provider string `json:"provider"`
+	BitDepth   uint8  `json:"bitDepth,omitempty"`
+	Bitrate    int64  `json:"bitrate,omitempty"`
+	Format     string `json:"format,omitempty"`
+	Quality    string `json:"quality,omitempty"`
+	Provider   string `json:"provider"`
 }
 
 type qobuzPayload struct {
-	URL string `json:"url"`
-	Codec string `json:"codec"`
-	Container string `json:"container"`
-	Encrypted bool `json:"encrypted"`
+	URL        string `json:"url"`
+	Codec      string `json:"codec"`
+	Container  string `json:"container"`
+	Encrypted  bool   `json:"encrypted"`
 	SampleRate uint32 `json:"sampleRate"`
-	BitDepth uint8 `json:"bitDepth"`
-	Bitrate int64 `json:"bitrate"`
-	Error string `json:"error"`
+	BitDepth   uint8  `json:"bitDepth"`
+	Bitrate    int64  `json:"bitrate"`
+	Error      string `json:"error"`
 }
 
 func NewQobuzResolver(client *http.Client) *QobuzResolver {
