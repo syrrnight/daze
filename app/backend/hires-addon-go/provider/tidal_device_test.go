@@ -78,11 +78,11 @@ func TestTidalDeviceTokenPersistsWithPrivatePermissions(t *testing.T) {
 	dir:=t.TempDir()
 	settings:=config.Defaults();settings.DataDir=dir
 	tidal:=NewTidal(settings,nil)
-	if err:=tidal.SaveDeviceToken(TidalDeviceToken{AccessToken:"access-secret",RefreshToken:"refresh-secret",ExpiresIn:3600,UserID:"user-1"});err!=nil{t.Fatal(err)}
+	if err:=tidal.SaveDeviceToken(TidalDeviceToken{AccessToken:"access-secret",RefreshToken:"refresh-secret",ExpiresIn:3600,User:struct { UserID string `json:"userId"`; CountryCode string `json:"countryCode"` }{UserID:"user-1",CountryCode:"CH"}});err!=nil{t.Fatal(err)}
 	path:=filepath.Join(dir,"tidal-token.json")
 	info,err:=os.Stat(path);if err!=nil{t.Fatal(err)}
 	if info.Mode().Perm()!=0600{t.Fatalf("token file mode = %o",info.Mode().Perm())}
 	reloaded:=NewTidal(settings,nil)
-	if reloaded.settings.TidalAccessToken!="access-secret"||reloaded.settings.TidalRefreshToken!="refresh-secret"||reloaded.settings.TidalTokenExpiresAt==0{t.Fatalf("saved token not loaded: %#v",reloaded.settings)}
+	if reloaded.settings.TidalAccessToken!="access-secret"||reloaded.settings.TidalRefreshToken!="refresh-secret"||reloaded.settings.TidalTokenExpiresAt==0||reloaded.userID!="user-1"||reloaded.settings.TidalCountryCode!="CH"{t.Fatalf("saved token not loaded: %#v",reloaded.settings)}
 	if err:=tidal.SaveDeviceToken(TidalDeviceToken{AccessToken:"",RefreshToken:"refresh",ExpiresIn:3600});err==nil{t.Fatal("expected incomplete token rejection")}
 }
