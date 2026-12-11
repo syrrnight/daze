@@ -350,12 +350,13 @@ func (r *NativeTidalResolver) saveTokenFile()error{
 	state:=struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresAt int64 `json:"expires_at"`;UserID string `json:"user_id,omitempty"`;CountryCode string `json:"country_code,omitempty"`}{access,refresh,expires,userID,country}
 	data,err:=json.Marshal(state);if err!=nil{return err}
 	dir:=filepath.Dir(r.TokenFile);if err:=os.MkdirAll(dir,0700);err!=nil{return err}
-	tmp:=r.TokenFile+".tmp"
-	file,err:=os.OpenFile(tmp,os.O_WRONLY|os.O_CREATE|os.O_TRUNC,0600);if err!=nil{return err}
+	file,err:=os.CreateTemp(dir,".tidal-token-*");if err!=nil{return err}
+	tmp:=file.Name()
+	defer os.Remove(tmp)
 	if err=file.Chmod(0600);err==nil{_,err=file.Write(data)}
 	if err==nil{err=file.Sync()}
 	closeErr:=file.Close();if err==nil{err=closeErr}
-	if err!=nil{_ = os.Remove(tmp);return err}
-	if err:=os.Rename(tmp,r.TokenFile);err!=nil{_ = os.Remove(tmp);return err}
+	if err!=nil{return err}
+	if err:=os.Rename(tmp,r.TokenFile);err!=nil{return err}
 	return nil
 }
