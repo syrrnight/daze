@@ -1,6 +1,6 @@
 package quality
 
-import "strings"
+import ("strings"; "math")
 
 type Option struct { Value, Label string }
 var Options = []Option{
@@ -54,7 +54,7 @@ func SearchLabels(hiresStreamable bool, requested string, atmos bool)(string,str
 	if hiresStreamable{return "flac","HI_RES_LOSSLESS"}
 	return "flac","LOSSLESS"
 }
-func rateHz(khz *float64)*int { if khz==nil||*khz<=0{return nil};v:=int(*khz+0.5);if *khz<1000{v*=1000};return &v }
+func rateHz(khz *float64)*int { if khz==nil||*khz<=0{return nil};v:=int(math.Round(*khz));if *khz<1000{v=int(math.Round(*khz*1000))};return &v }
 func label(prefix string,depth,rate *int,fallback string)string {if depth!=nil&&rate!=nil{return prefix+" · "+itoa(*depth)+"-bit / "+formatKHz(*rate)+" kHz"};return fallback}
 func containsAny(s string,parts ...string)bool{for _,p:=range parts{if strings.Contains(s,p){return true}};return false}
 func itoa(v int)string {if v==0{return "0"};neg:="";if v<0{neg="-";v=-v};b:=[20]byte{};i:=len(b);for v>0{i--;b[i]=byte('0'+v%10);v/=10};return neg+string(b[i:])}
