@@ -103,6 +103,12 @@ func (r *NativeQobuzResolver) applyLoginLocked(body map[string]any){
 	r.validatedAt=time.Now()
 }
 
+func (r *NativeQobuzResolver) loadTokenFile(){
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.loadTokenFileLocked()
+}
+
 func (r *NativeQobuzResolver) loadTokenFileLocked(){
 	if r.TokenFile==""{return}
 	info,err:=os.Stat(r.TokenFile)
