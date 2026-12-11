@@ -56,9 +56,35 @@ Native signed Qobuz playback is enabled when `QOBUZ_APP_SECRET` is configured an
 - `QOBUZ_EMAIL` and `QOBUZ_PASSWORD`: optional password login. The Go client sends the MD5 digest expected by Qobuz; the plaintext password is not sent to Qobuz.
 - `QOBUZ_PASSWORD_MD5`: alternatively provide an already-computed MD5 password digest.
 - `QOBUZ_TOKEN_FILE`: optional private token file. The client loads a valid owner-only token file and writes refreshed credentials atomically with owner-only permissions (0600).
+- `QOBUZ_ACCOUNTS_FILE`: optional owner-only JSON account pool. The primary account is tried first, then enabled backup accounts are tried in order. Each account gets its own token file by default.
 - `QOBUZ_APP_ID` and `QOBUZ_BASE_URL`: optional API settings.
 
-When a configured account token is rejected, the resolver can fall back to password login and persist the replacement token. Without native credentials, the resolver retains its configured upstream compatibility bridge.
+When a configured account token is rejected, the resolver can fall back to password login and persist the replacement token. When an account cannot authenticate or resolve a track, the next enabled pool account is tried. Without native credentials or an account pool, the resolver retains its configured upstream compatibility bridge.
+
+Example private `qobuz-accounts.json`:
+
+```json
+{
+  "qobuz_accounts": [
+    {
+      "id": "backup-1",
+      "label": "Backup account",
+      "user_id": "123456",
+      "user_auth_token": "...",
+      "app_secret": "",
+      "enabled": true
+    },
+    {
+      "id": "backup-2",
+      "email": "account@example.com",
+      "password_md5": "...",
+      "enabled": true
+    }
+  ]
+}
+```
+
+Keep this file readable only by the service account (mode `0600`); it contains account credentials. `app_secret` and `app_id` may be omitted to inherit the primary Qobuz app credentials.
 
 ## Important limitations
 
