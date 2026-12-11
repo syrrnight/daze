@@ -228,3 +228,24 @@ func (q *Qobuz) CheckHealth(ctx context.Context) QobuzStatus {
 	q.mu.Unlock()
 	return status
 }
+
+
+// RunHealthMonitor checks the account immediately and then at the configured interval.
+func (q *Qobuz) RunHealthMonitor(ctx context.Context, interval time.Duration, onResult func(QobuzStatus)) {
+	if interval<=0 { interval=6*time.Hour }
+	check:=func(){
+		checkCtx,cancel:=context.WithTimeout(ctx,time.Duration(q.settings.QobuzTimeoutSeconds*float64(time.Second)))
+		status:=q.CheckHealth(checkCtx)
+		cancel()
+		if onResult!=nil { onResult(status) }
+	}
+	check()
+	ticker:=time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done(): return
+		case <-ticker.C: check()
+		}
+	}
+}
