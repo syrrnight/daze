@@ -55,6 +55,8 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) *Handler 
 	mux.HandleFunc("/admin/tidal/status", h.tidalStatus)
 	mux.HandleFunc("/admin/tidal/health", h.tidalHealth)
 	mux.HandleFunc("/admin/tidal/logout", h.tidalLogout)
+	mux.HandleFunc("/admin/qobuz/status", h.qobuzStatus)
+	mux.HandleFunc("/admin/qobuz/health", h.qobuzHealth)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
@@ -376,4 +378,22 @@ func (h *Handler) tidalLogout(w http.ResponseWriter, r *http.Request) {
 	if err:=h.tidal.Logout();err!=nil {writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"tidal_logout_failed"});return}
 	h.deviceMu.Lock();h.tidalDeviceCode="";h.tidalDeviceExpires=time.Time{};h.deviceMu.Unlock()
 	writeJSON(w,http.StatusOK,map[string]string{"status":"disconnected"})
+}
+
+
+func (h *Handler) qobuzStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet { writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"}); return }
+	if !h.authorizeAdmin(w,r) { return }
+	writeJSON(w,http.StatusOK,h.qobuz.Status())
+}
+
+func (h *Handler) qobuzHealth(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost { writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"}); return }
+	if !h.authorizeAdmin(w,r) { return }
+	ctx,cancel:=context.WithTimeout(r.Context(),time.Duration(h.settings.QobuzTimeoutSeconds*float64(time.Second)))
+	defer cancel()
+	status:=h.qobuz.CheckHealth(ctx)
+	code:=http.StatusOK
+	if !status.Healthy { code=http.StatusServiceUnavailable }
+	writeJSON(w,code,status)
 }
