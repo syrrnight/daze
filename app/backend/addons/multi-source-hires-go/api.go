@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -55,7 +56,7 @@ func cors(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin","*")
 		w.Header().Set("Access-Control-Allow-Methods","GET, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers","Content-Type")
+		w.Header().Set("Access-Control-Allow-Headers","Content-Type, X-Admin-Token")
 		if r.Method == http.MethodOptions { w.WriteHeader(http.StatusNoContent); return }
 		next.ServeHTTP(w,r)
 	})
@@ -69,12 +70,28 @@ func writeJSON(w http.ResponseWriter,status int,body any) {
 }
 
 func (h *apiHandler) handle(w http.ResponseWriter,r *http.Request) {
+	path := strings.TrimRight(r.URL.Path,"/")
+	if strings.HasPrefix(path,"/auth/tidal/") {
+		if r.Method!=http.MethodPost { w.Header().Set("Allow","POST, OPTIONS");writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method not allowed"});return }
+		if !authorizedTidalAdmin(r) { writeJSON(w,http.StatusUnauthorized,map[string]string{"error":"unauthorized"});return }
+		if h.tidal==nil||h.tidal.Native==nil { writeJSON(w,http.StatusServiceUnavailable,map[string]string{"error":"Tidal authentication is not configured"});return }
+		switch path {
+		case "/auth/tidal/device":
+			pending,err:=h.tidal.Native.StartDeviceAuth(r.Context());if err!=nil{writeJSON(w,http.StatusBadGateway,map[string]string{"error":"could not start Tidal device login"});return}
+			writeJSON(w,http.StatusOK,pending)
+		case "/auth/tidal/poll":
+			authorized,err:=h.tidal.Native.PollDeviceAuth(r.Context());if err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"Tidal device login failed or expired"});return}
+			status:="pending";if authorized{status="authorized"}
+			writeJSON(w,http.StatusOK,map[string]string{"status":status})
+		default: writeJSON(w,http.StatusNotFound,map[string]string{"error":"not found"})
+		}
+		return
+	}
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow","GET, OPTIONS")
 		writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method not allowed"})
 		return
 	}
-	path := strings.TrimRight(r.URL.Path,"/")
 	if path == "" || path == "/manifest.json" { writeJSON(w,http.StatusOK,manifest); return }
 	switch {
 	case strings.HasPrefix(path,"/dash/") && strings.HasSuffix(path,".mpd"):
@@ -198,4 +215,11 @@ func dashManifestURL(r *http.Request,id string)string{
 	scheme:="http"
 	if r.TLS!=nil||strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")),"https"){scheme="https"}
 	return (&url.URL{Scheme:scheme,Host:host,Path:path}).String()
+}
+
+func authorizedTidalAdmin(r *http.Request)bool{
+	expected:=strings.TrimSpace(os.Getenv("TIDAL_DEVICE_AUTH_TOKEN"))
+	provided:=r.Header.Get("X-Admin-Token")
+	if expected==""||len(expected)!=len(provided){return false}
+	return subtle.ConstantTimeCompare([]byte(expected),[]byte(provided))==1
 }
