@@ -26,6 +26,22 @@ jobs:
       - name: Vet Go implementation
         run: go vet ./...
 
+  hires-addon-go:
+    name: Self-hosted Hi-Res Go addon
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/backend/hires-addon-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/backend/hires-addon-go/go.mod
+      - name: Test Go implementation
+        run: go test -race ./...
+      - name: Vet Go implementation
+        run: go vet ./...
+
   android:
     name: Android mobile, TV, and shared Kotlin
     runs-on: ubuntu-24.04
