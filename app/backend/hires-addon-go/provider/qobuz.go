@@ -91,12 +91,15 @@ func (q *Qobuz) Search(ctx context.Context, query, tier string, limit int) ([]co
 }
 
 func (q *Qobuz) login(ctx context.Context) (string, string, error) {
+	q.mu.RLock()
 	token, userID := strings.TrimSpace(q.settings.QobuzUserAuthToken), strings.TrimSpace(q.settings.QobuzUserID)
+	q.mu.RUnlock()
 	if token != "" && userID != "" {
 		params := url.Values{"user_id":{userID}, "user_auth_token":{token}, "app_id":{q.settings.QobuzAppID}}
 		if body, err := q.get(ctx, "user/login", params, ""); err == nil {
 			if next, ok := body["user_auth_token"].(string); ok && next != "" { token = next }
 			if user, ok := body["user"].(map[string]any); ok { if id := stringField(user,"id"); id != "" { userID=id } }
+			q.mu.Lock(); q.settings.QobuzUserAuthToken=token; q.settings.QobuzUserID=userID; q.mu.Unlock()
 			return token,userID,nil
 		} else if !q.settings.CanPasswordLogin() {
 			return "", "", fmt.Errorf("Qobuz saved account authentication failed: %w", err)
@@ -113,6 +116,7 @@ func (q *Qobuz) login(ctx context.Context) (string, string, error) {
 	user, _ := body["user"].(map[string]any)
 	userID = stringField(user,"id")
 	if token == "" { return "","",fmt.Errorf("Qobuz login returned no account token") }
+	q.mu.Lock(); q.settings.QobuzUserAuthToken=token; q.settings.QobuzUserID=userID; q.mu.Unlock()
 	return token,userID,nil
 }
 
