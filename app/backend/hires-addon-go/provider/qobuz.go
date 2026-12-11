@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -39,7 +41,48 @@ func NewQobuz(settings config.Settings, client *http.Client) *Qobuz {
 	if client == nil {
 		client = &http.Client{Timeout: time.Duration(settings.QobuzTimeoutSeconds * float64(time.Second))}
 	}
-	return &Qobuz{settings: settings, client: client}
+	q := &Qobuz{settings: settings, client: client}
+	q.loadSavedCredentials()
+	return q
+}
+
+type qobuzSavedCredentials struct {
+	UserAuthToken string `json:"user_auth_token"`
+	UserID        string `json:"user_id"`
+}
+
+func (q *Qobuz) loadSavedCredentials() {
+	path := q.settings.TokenPath()
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 {
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil { return }
+	var saved qobuzSavedCredentials
+	if json.Unmarshal(data, &saved) != nil || strings.TrimSpace(saved.UserAuthToken) == "" || strings.TrimSpace(saved.UserID) == "" {
+		return
+	}
+	q.settings.QobuzUserAuthToken = strings.TrimSpace(saved.UserAuthToken)
+	q.settings.QobuzUserID = strings.TrimSpace(saved.UserID)
+}
+
+func (q *Qobuz) saveCredentials(token, userID string) error {
+	path := q.settings.TokenPath()
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0700); err != nil { return fmt.Errorf("create Qobuz token directory: %w", err) }
+	data, err := json.Marshal(qobuzSavedCredentials{UserAuthToken: token, UserID: userID})
+	if err != nil { return err }
+	file, err := os.CreateTemp(dir, ".qobuz-token-*")
+	if err != nil { return fmt.Errorf("create Qobuz token file: %w", err) }
+	temp := file.Name()
+	defer os.Remove(temp)
+	if err := file.Chmod(0600); err != nil { file.Close(); return err }
+	if _, err := file.Write(data); err != nil { file.Close(); return err }
+	if err := file.Sync(); err != nil { file.Close(); return err }
+	if err := file.Close(); err != nil { return err }
+	if err := os.Rename(temp, path); err != nil { return fmt.Errorf("replace Qobuz token file: %w", err) }
+	return nil
 }
 
 func (q *Qobuz) Search(ctx context.Context, query, tier string, limit int) ([]contract.Track, error) {
@@ -117,6 +160,7 @@ func (q *Qobuz) login(ctx context.Context) (string, string, error) {
 	userID = stringField(user,"id")
 	if token == "" { return "","",fmt.Errorf("Qobuz login returned no account token") }
 	q.mu.Lock(); q.settings.QobuzUserAuthToken=token; q.settings.QobuzUserID=userID; q.mu.Unlock()
+	if err := q.saveCredentials(token, userID); err != nil { return "", "", fmt.Errorf("Qobuz login succeeded but credential persistence failed: %w", err) }
 	return token,userID,nil
 }
 
