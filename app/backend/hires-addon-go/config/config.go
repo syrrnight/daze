@@ -43,6 +43,9 @@ type Settings struct {
 	QobuzSelfCheck bool
 	QobuzTokenCheckIntervalSeconds int
 	QobuzTokenFile string
+	TidalAccessToken, TidalRefreshToken, TidalClientID, TidalClientSecret, TidalCountryCode string
+	TidalAPIBaseURL, TidalAuthBaseURL string
+	TidalTokenExpiresAt int64
 	ResolveProbeAccounts int
 
 	SearchCacheTTLSeconds, StreamCacheTTLSeconds, CacheMaxEntries, RateLimitPerMinute int
@@ -56,6 +59,8 @@ func Defaults() Settings {
 		AllowDownloads:true, SearchLimit:25, LogLevel:"INFO", DataDir:"./data",
 		QobuzAppID:"312369995", QobuzBaseURL:"https://www.qobuz.com/api.json/0.2",
 		QobuzUserAgent:DefaultUserAgent, QobuzTimeoutSeconds:25, QobuzMaxRetries:2,
+		TidalClientID:"4N3n6Q1x95LL5K7p", TidalCountryCode:"US",
+		TidalAPIBaseURL:"https://api.tidal.com/v1", TidalAuthBaseURL:"https://auth.tidal.com/v1/oauth2",
 		QobuzRateLimitPerSecond:10, QobuzRateLimitBurst:20, QobuzMaxConcurrency:16,
 		QobuzSelfCheck:true, QobuzTokenCheckIntervalSeconds:21600, ResolveProbeAccounts:3,
 		SearchCacheTTLSeconds:600, StreamCacheTTLSeconds:300, CacheMaxEntries:4096, RateLimitPerMinute:600,
@@ -103,6 +108,7 @@ func Load() (Settings, error) {
 		{"QOBUZ_APP_ID",&s.QobuzAppID},{"QOBUZ_APP_SECRET",&s.QobuzAppSecret},{"QOBUZ_USER_AUTH_TOKEN",&s.QobuzUserAuthToken},{"QOBUZ_USER_ID",&s.QobuzUserID},
 		{"QOBUZ_EMAIL",&s.QobuzEmail},{"QOBUZ_PASSWORD",&s.QobuzPassword},{"QOBUZ_PASSWORD_MD5",&s.QobuzPasswordMD5},
 		{"QOBUZ_BASE_URL",&s.QobuzBaseURL},{"QOBUZ_PROXY_URL",&s.QobuzProxyURL},{"TIDAL_PROXY_URL",&s.TidalProxyURL},{"QOBUZ_USER_AGENT",&s.QobuzUserAgent},{"QOBUZ_TOKEN_FILE",&s.QobuzTokenFile},
+		{"TIDAL_ACCESS_TOKEN",&s.TidalAccessToken},{"TIDAL_REFRESH_TOKEN",&s.TidalRefreshToken},{"TIDAL_CLIENT_ID",&s.TidalClientID},{"TIDAL_CLIENT_SECRET",&s.TidalClientSecret},{"TIDAL_COUNTRY_CODE",&s.TidalCountryCode},{"TIDAL_API_BASE_URL",&s.TidalAPIBaseURL},{"TIDAL_AUTH_BASE_URL",&s.TidalAuthBaseURL},
 	}
 	for _, f := range stringFields { str(f.k,f.p) }
 	boolFields:=[]struct{k string;p *bool}{
@@ -121,6 +127,7 @@ func Load() (Settings, error) {
 		{"RATE_LIMIT_PER_MINUTE",&s.RateLimitPerMinute,0,10000},
 	}
 	for _,f:=range intFields { if err:=intv(f.k,f.p,f.min,f.max);err!=nil{return Settings{},err} }
+	if v,ok:=values["TIDAL_TOKEN_EXPIRES_AT"];ok { n,e:=strconv.ParseInt(strings.TrimSpace(v),10,64);if e!=nil{return Settings{},fmt.Errorf("TIDAL_TOKEN_EXPIRES_AT: %w",e)};s.TidalTokenExpiresAt=n }
 	if err:=floatv("QOBUZ_TIMEOUT_SECONDS",&s.QobuzTimeoutSeconds,5,120);err!=nil{return Settings{},err}
 	if err:=floatv("QOBUZ_RATE_LIMIT_PER_SECOND",&s.QobuzRateLimitPerSecond,0,50);err!=nil{return Settings{},err}
 	for _, secret := range []struct{name,value string}{{"ADDON_PATH_SECRET",s.AddonPathSecret},{"STATS_TOKEN",s.StatsToken},{"ADMIN_PATH_SECRET",s.AdminPathSecret},{"VAULT_PASSWORD",s.VaultPassword}} {
@@ -128,6 +135,9 @@ func Load() (Settings, error) {
 	}
 	s.PublicBaseURL = strings.TrimRight(strings.TrimSpace(s.PublicBaseURL),"/")
 	s.QobuzBaseURL = strings.TrimRight(strings.TrimSpace(s.QobuzBaseURL),"/")
+	s.TidalAPIBaseURL = strings.TrimRight(strings.TrimSpace(s.TidalAPIBaseURL),"/")
+	s.TidalAuthBaseURL = strings.TrimRight(strings.TrimSpace(s.TidalAuthBaseURL),"/")
+	s.TidalCountryCode = strings.ToUpper(strings.TrimSpace(s.TidalCountryCode))
 	s.QobuzAppID=strings.TrimSpace(s.QobuzAppID);s.QobuzAppSecret=strings.TrimSpace(s.QobuzAppSecret)
 	s.QobuzUserAuthToken=strings.TrimSpace(s.QobuzUserAuthToken);s.QobuzUserID=strings.TrimSpace(s.QobuzUserID)
 	if s.QobuzTokenFile!="" { s.QobuzTokenFile=expandHome(s.QobuzTokenFile) }
