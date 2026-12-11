@@ -57,6 +57,7 @@ func TestNativeQobuzRejectsPreviewAndUnsafeURL(t *testing.T) {
 }
 
 func TestNativeQobuzRequiresCompleteCredentials(t *testing.T) {
+	t.Setenv("QOBUZ_APP_SECRET",""); t.Setenv("QOBUZ_USER_AUTH_TOKEN",""); t.Setenv("QOBUZ_USER_ID","")
 	if got:=NewNativeQobuzResolverFromEnv(nil);got!=nil{
 		t.Fatal("native resolver should not activate without configured account credentials")
 	}
