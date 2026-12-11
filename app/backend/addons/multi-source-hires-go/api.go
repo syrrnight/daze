@@ -100,7 +100,7 @@ func (h *apiHandler) handle(w http.ResponseWriter,r *http.Request) {
 		var err error
 		switch {
 		case strings.HasPrefix(id,"qb:"): stream,err = h.qobuz.Resolve(r.Context(),id,r.URL.Query().Get("quality"))
-		case strings.HasPrefix(id,"td:"): stream,err = h.tidal.Resolve(r.Context(),id)
+		case strings.HasPrefix(id,"td:"): stream,err = h.tidal.ResolveQuality(r.Context(),id,r.URL.Query().Get("quality"),r.URL.Query().Get("atmos"))
 		case strings.HasPrefix(id,"ar:"): stream,err = h.arcod.Resolve(r.Context(),id,r.URL.Query().Get("quality"))
 		case strings.HasPrefix(id,"mc:"): stream,err = h.monochrome.Resolve(id)
 		case strings.HasPrefix(id,"dz:"),strings.HasPrefix(id,"ne:"): stream,err = h.resolveCross(r.Context(),id,r.URL.Query().Get("quality"))
