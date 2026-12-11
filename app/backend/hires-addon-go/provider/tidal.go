@@ -113,6 +113,7 @@ func (t *Tidal) refreshLocked(ctx context.Context) error {
 	if payload.RefreshToken != "" { t.settings.TidalRefreshToken = payload.RefreshToken }
 	if payload.ExpiresIn <= 0 { payload.ExpiresIn = 86400 }
 	t.settings.TidalTokenExpiresAt = time.Now().Unix() + payload.ExpiresIn
+	if err := t.writeSavedToken(savedTidalToken{AccessToken:t.settings.TidalAccessToken, RefreshToken:t.settings.TidalRefreshToken, ExpiresAt:t.settings.TidalTokenExpiresAt}); err != nil { return fmt.Errorf("persist refreshed Tidal token: %w", err) }
 	return nil
 }
 
@@ -416,8 +417,19 @@ func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
 	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:token.UserID}
 	raw, err := json.Marshal(saved)
 	if err != nil { return err }
+	if err := t.writeSavedToken(saved); err != nil { return err }
 	t.mu.Lock()
-	defer t.mu.Unlock()
+	t.settings.TidalAccessToken = token.AccessToken
+	t.settings.TidalRefreshToken = token.RefreshToken
+	t.settings.TidalTokenExpiresAt = expiresAt
+	t.mu.Unlock()
+	return nil
+}
+
+func (t *Tidal) writeSavedToken(saved savedTidalToken) error {
+	if strings.TrimSpace(t.settings.DataDir) == "" { return fmt.Errorf("Tidal token storage directory is not configured") }
+	raw, err := json.Marshal(saved)
+	if err != nil { return err }
 	dir := t.settings.DataDir
 	if err := os.MkdirAll(dir, 0700); err != nil { return fmt.Errorf("create Tidal token directory: %w", err) }
 	if err := os.Chmod(dir, 0700); err != nil { return fmt.Errorf("secure Tidal token directory: %w", err) }
@@ -430,8 +442,5 @@ func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
 	if err := tmp.Sync(); err != nil { tmp.Close(); return err }
 	if err := tmp.Close(); err != nil { return err }
 	if err := os.Rename(tmpName, t.tokenFilePath()); err != nil { return fmt.Errorf("save Tidal token: %w", err) }
-	t.settings.TidalAccessToken = token.AccessToken
-	t.settings.TidalRefreshToken = token.RefreshToken
-	t.settings.TidalTokenExpiresAt = expiresAt
 	return nil
 }
