@@ -69,6 +69,7 @@ func TestTidalSearchRefreshesExpiredToken(t *testing.T) {
 	settings := config.Defaults()
 	settings.TidalAPIBaseURL = server.URL
 	settings.TidalAuthBaseURL = server.URL
+	settings.DataDir = t.TempDir()
 	settings.TidalAccessToken = "expired-access"
 	settings.TidalRefreshToken = "old-refresh"
 	settings.TidalClientSecret = "client-secret"
