@@ -415,8 +415,6 @@ func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
 	if strings.TrimSpace(t.settings.DataDir) == "" { return fmt.Errorf("Tidal token storage directory is not configured") }
 	expiresAt := time.Now().Add(time.Duration(token.ExpiresIn)*time.Second).Unix()
 	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:token.UserID}
-	raw, err := json.Marshal(saved)
-	if err != nil { return err }
 	if err := t.writeSavedToken(saved); err != nil { return err }
 	t.mu.Lock()
 	t.settings.TidalAccessToken = token.AccessToken
