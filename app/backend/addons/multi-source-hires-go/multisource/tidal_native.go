@@ -122,9 +122,76 @@ func parseNativeTidalManifest(body map[string]any,requested string)(*ResolvedStr
 		return &ResolvedStream{URL:u.String(),Codec:codec,Container:container,Manifest:"none",Encrypted:false,SampleRate:uint32(sampleRate),BitDepth:uint8(bitDepth),Bitrate:bts.Bitrate,Format:format,Quality:quality,Provider:"Tidal"},nil
 	}
 	if strings.Contains(mime,"dash+xml")||strings.HasPrefix(strings.TrimSpace(string(raw)),"<"){
-		decoder:=xml.NewDecoder(strings.NewReader(string(raw)))
-		for{tok,e:=decoder.Token();if e!=nil{break};if start,ok:=tok.(xml.StartElement);ok&&start.Name.Local=="BaseURL"{var value string;if decoder.DecodeElement(&value,&start)==nil{u,e:=url.Parse(strings.TrimSpace(value));if e==nil&&u.Scheme=="https"&&u.Host!=""&&u.User==nil{return &ResolvedStream{URL:u.String(),Codec:"flac",Container:"flac",Manifest:"none",Encrypted:false,SampleRate:uint32(sampleRate),BitDepth:uint8(bitDepth),Format:"flac",Quality:QualityLabel(AudioDescription{Codec:"flac",SampleRate:uint32(sampleRate),BitDepth:uint8(bitDepth)}),Provider:"Tidal"},nil}}}}
-		return nil,fmt.Errorf("Tidal DASH manifest is segmented; DASH manifest delivery is not ported yet")
+		if len(raw)>64<<10{return nil,fmt.Errorf("Tidal DASH manifest exceeds 64 KiB limit")}
+		directURL,mpdRate,mpdCodec,hasSegments,parseErr:=parseTidalDASHMetadata(string(raw))
+		if parseErr!=nil{return nil,fmt.Errorf("invalid Tidal DASH manifest")}
+		if sampleRate==0&&mpdRate>0{sampleRate=mpdRate}
+		codecRaw:=strings.ToLower(mpdCodec)
+		codec:="flac";container:="flac";format:="flac";bitrate:=int64(0);isAtmos:=false
+		switch {
+		case containsAny(codecRaw,"eac3","ec-3","ec3"):
+			codec="eac3";container="m4a";format="eac3";bitrate=768000;isAtmos=true
+		case containsAny(codecRaw,"ac-4","ac4"):
+			codec="ac4";container="m4a";format="ac4";bitrate=448000;isAtmos=true
+		case codecRaw!=""&&!strings.Contains(codecRaw,"flac"):
+			codec="aac";container="m4a";format="aac";bitrate=320000
+		}
+		if isAtmos{
+			if sampleRate==0{sampleRate=48000};if bitDepth==0{bitDepth=16}
+		}else if codec=="flac"{
+			if bitDepth==0{if audioQuality=="HI_RES_LOSSLESS"||sampleRate>48000{bitDepth=24}else{bitDepth=16}}
+			if sampleRate==0{if bitDepth>=24{sampleRate=96000}else{sampleRate=44100}}
+		}else{
+			if sampleRate==0{sampleRate=44100};if bitDepth==0{bitDepth=16}
+		}
+		qualityLabel:=QualityLabel(AudioDescription{Codec:codec,SampleRate:uint32(sampleRate),BitDepth:uint8(bitDepth)})
+		if isAtmos{
+			details:="E-AC-3 JOC";if codec=="ac4"{details="AC-4"}
+			qualityLabel=fmt.Sprintf("Dolby Atmos (%s · %g kHz)",details,float64(sampleRate)/1000)
+		}else if codec=="aac"{qualityLabel="AAC 320 kbps"}else if audioQuality=="HI_RES_LOSSLESS"||sampleRate>48000||bitDepth>=24{qualityLabel=fmt.Sprintf("Hi-Res · %d-bit / %g kHz",bitDepth,float64(sampleRate)/1000)}
+		if directURL!=""&&!hasSegments{
+			u,e:=url.Parse(directURL);if e!=nil||u.Scheme!="https"||u.Host==""||u.User!=nil{return nil,fmt.Errorf("Tidal returned an unsafe DASH media URL")}
+			return &ResolvedStream{URL:u.String(),Codec:codec,Container:container,Manifest:"none",Encrypted:false,SampleRate:uint32(sampleRate),BitDepth:uint8(bitDepth),Bitrate:bitrate,Format:format,Quality:qualityLabel,Provider:"Tidal"},nil
+		}
+		return &ResolvedStream{Codec:codec,Container:container,Manifest:"dash",ManifestData:string(raw),Encrypted:false,SampleRate:uint32(sampleRate),BitDepth:uint8(bitDepth),Bitrate:bitrate,Format:format,Quality:qualityLabel,Provider:"Tidal"},nil
 	}
 	return nil,fmt.Errorf("unsupported Tidal manifest type")
+}
+
+
+// parseTidalDASHMetadata extracts representation metadata and detects whether
+// the MPD describes segmented playback or a single direct media file.
+func parseTidalDASHMetadata(mpd string)(directURL string,sampleRate int,codec string,hasSegments bool,err error){
+	decoder:=xml.NewDecoder(strings.NewReader(mpd))
+	baseURLs:=make([]string,0,2)
+	for{
+		token,e:=decoder.Token()
+		if e==io.EOF{break}
+		if e!=nil{return "",0,"",false,e}
+		switch item:=token.(type){
+		case xml.StartElement:
+			switch item.Name.Local{
+			case "Representation":
+				for _,attr:=range item.Attr{
+					switch attr.Name.Local{
+					case "audioSamplingRate":
+						if n,parseErr:=strconv.Atoi(attr.Value);parseErr==nil&&n>0{sampleRate=n}
+					case "codecs":
+						if attr.Value!=""{codec=strings.ToLower(attr.Value)}
+					}
+				}
+			case "SegmentTemplate","SegmentList","SegmentTimeline":
+				hasSegments=true
+			case "BaseURL":
+				var value string
+				if e:=decoder.DecodeElement(&value,&item);e==nil{
+					value=strings.TrimSpace(value)
+					u,parseErr:=url.Parse(value)
+					if parseErr==nil&&u.Scheme=="https"&&u.Host!=""&&u.User==nil{baseURLs=append(baseURLs,u.String())}
+				}
+			}
+		}
+	}
+	if !hasSegments&&len(baseURLs)==1{directURL=baseURLs[0]}
+	return directURL,sampleRate,codec,hasSegments,nil
 }
