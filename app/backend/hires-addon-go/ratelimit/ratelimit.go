@@ -53,6 +53,6 @@ func (b *TokenBucket) Acquire(ctx context.Context,tokens float64)error {
 		if b.tokens>=tokens {b.tokens-=tokens;return nil}
 		wait:=time.Duration((tokens-b.tokens)/b.rate*float64(time.Second))
 		timer:=time.NewTimer(wait)
-		select {case <-ctx.Done():if !timer.Stop(){<-timer.C};return ctx.Err();case <-timer.C:}
+		select {case <-ctx.Done():if !timer.Stop(){select{case <-timer.C:default:}};return ctx.Err();case <-timer.C:}
 	}
 }
