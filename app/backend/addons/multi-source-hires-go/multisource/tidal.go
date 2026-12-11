@@ -12,6 +12,7 @@ import (
 type TidalResolver struct {
 	IndexURL string
 	Client *http.Client
+	Native *NativeTidalResolver
 }
 
 func NewTidalResolver(client *http.Client) *TidalResolver {
@@ -22,11 +23,12 @@ func NewTidalResolver(client *http.Client) *TidalResolver {
 	if index == "" {
 		index = "https://tracks.monochrome.st"
 	}
-	return &TidalResolver{IndexURL: index, Client: client}
+	return &TidalResolver{IndexURL: index, Client: client, Native: NewNativeTidalResolverFromEnv(client)}
 }
 
 // Resolve verifies that the Tidal index returns a directly playable FLAC stream.
 func (r *TidalResolver) Resolve(ctx context.Context, id string) (*ResolvedStream, error) {
+	if r != nil && r.Native != nil { return r.Native.Resolve(ctx,id,"max") }
 	trackID := strings.TrimPrefix(strings.TrimSpace(id), "td:")
 	if len(trackID) < 15 || !qobuzTrackID.MatchString(trackID) {
 		return nil, fmt.Errorf("invalid Tidal track ID")
