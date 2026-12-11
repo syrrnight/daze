@@ -130,3 +130,24 @@ func TestTidalAdminDeviceLoginIsProtectedAndPersistsToken(t *testing.T) {
 	if connected.Code!=http.StatusOK||!strings.Contains(connected.Body.String(),"connected"){t.Fatalf("connected status=%d body=%s",connected.Code,connected.Body.String())}
 	if _,err:=os.Stat(settings.DataDir+"/tidal-token.json");err!=nil{t.Fatalf("token was not persisted: %v",err)}
 }
+
+func TestTidalAdminStatusAndLogoutRequireAdminToken(t *testing.T) {
+	settings:=config.Defaults();settings.AdminPathSecret="admin-secret-123456";settings.DataDir=t.TempDir()
+	tidal:=provider.NewTidal(settings,nil)
+	if err:=tidal.SaveDeviceToken(provider.TidalDeviceToken{AccessToken:"access",RefreshToken:"refresh",ExpiresIn:3600});err!=nil{t.Fatal(err)}
+	h:=&Handler{settings:settings,tidal:tidal,dash:map[string]dashEntry{}}
+	mux:=http.NewServeMux()
+	mux.HandleFunc("/admin/tidal/status",h.tidalStatus)
+	mux.HandleFunc("/admin/tidal/logout",h.tidalLogout)
+	handler:=h.secure(mux)
+	unauthorized:=httptest.NewRecorder()
+	handler.ServeHTTP(unauthorized,httptest.NewRequest(http.MethodGet,"/admin/tidal/status",nil))
+	if unauthorized.Code!=http.StatusUnauthorized{t.Fatalf("status without token = %d",unauthorized.Code)}
+	statusReq:=httptest.NewRequest(http.MethodGet,"/admin/tidal/status",nil);statusReq.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	statusRec:=httptest.NewRecorder();handler.ServeHTTP(statusRec,statusReq)
+	if statusRec.Code!=http.StatusOK||!strings.Contains(statusRec.Body.String(),"\"configured\":true"){t.Fatalf("status response=%d %s",statusRec.Code,statusRec.Body.String())}
+	logoutReq:=httptest.NewRequest(http.MethodPost,"/admin/tidal/logout",nil);logoutReq.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	logoutRec:=httptest.NewRecorder();handler.ServeHTTP(logoutRec,logoutReq)
+	if logoutRec.Code!=http.StatusOK||!strings.Contains(logoutRec.Body.String(),"disconnected"){t.Fatalf("logout response=%d %s",logoutRec.Code,logoutRec.Body.String())}
+	if tidal.Status().Configured{t.Fatal("logout did not clear provider state")}
+}
