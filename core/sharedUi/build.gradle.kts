@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val cmp = "1.12.2"
+val cmp = "1.13.0"
 
 val CMP_DESKTOP =
     if (System.getProperty("os.name").contains("Windows", ignoreCase = true)) "1.10.3" else "1.12.0"
