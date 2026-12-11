@@ -29,6 +29,9 @@ type Handler struct {
 	tidal *provider.Tidal
 	dashMu sync.Mutex
 	dash map[string]dashEntry
+	deviceMu sync.Mutex
+	tidalDeviceCode string
+	tidalDeviceExpires time.Time
 }
 
 type dashEntry struct { content string; expires time.Time }
@@ -45,6 +48,8 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Hand
 	mux.HandleFunc(prefix+"/search", h.search)
 	mux.HandleFunc(prefix+"/stream/", h.stream)
 	mux.HandleFunc(prefix+"/dash/", h.dashManifest)
+	mux.HandleFunc("/admin/tidal/device", h.tidalDeviceStart)
+	mux.HandleFunc("/admin/tidal/poll", h.tidalDevicePoll)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
@@ -176,6 +181,10 @@ func (h *Handler) secure(next http.Handler) http.Handler {
 		if r.TLS != nil || (h.settings.TrustProxyHeaders && strings.EqualFold(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]), "https")) {
 			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
+		if r.Method == http.MethodPost && (r.URL.Path == "/admin/tidal/device" || r.URL.Path == "/admin/tidal/poll") {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error":"method_not_allowed"})
 			return
@@ -271,4 +280,57 @@ func (h *Handler) dashManifest(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, max-age=300")
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead { _, _ = w.Write([]byte(entry.content)) }
+}
+
+func (h *Handler) authorizeAdmin(w http.ResponseWriter, r *http.Request) bool {
+	secret := h.settings.AdminPathSecret
+	provided := r.Header.Get("X-Admin-Token")
+	if secret == "" || len(provided) != len(secret) || subtle.ConstantTimeCompare([]byte(provided), []byte(secret)) != 1 {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error":"unauthorized"})
+		return false
+	}
+	return true
+}
+
+func (h *Handler) tidalDeviceStart(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost { writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"});return }
+	if !h.authorizeAdmin(w,r) { return }
+	ctx,cancel:=context.WithTimeout(r.Context(),15*time.Second);defer cancel()
+	pending,err:=h.tidal.StartDeviceLogin(ctx)
+	if err!=nil { writeJSON(w,http.StatusBadGateway,map[string]string{"error":"tidal_device_authorization_failed"});return }
+	h.deviceMu.Lock()
+	h.tidalDeviceCode=pending.DeviceCode
+	h.tidalDeviceExpires=time.Now().Add(time.Duration(pending.ExpiresIn)*time.Second)
+	h.deviceMu.Unlock()
+	writeJSON(w,http.StatusOK,map[string]any{
+		"userCode":pending.UserCode,
+		"verificationUri":pending.VerificationURI,
+		"verificationUriComplete":pending.VerificationURIComplete,
+		"expiresIn":pending.ExpiresIn,
+		"interval":pending.Interval,
+	})
+}
+
+func (h *Handler) tidalDevicePoll(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost { writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"});return }
+	if !h.authorizeAdmin(w,r) { return }
+	h.deviceMu.Lock()
+	deviceCode,expires:=h.tidalDeviceCode,h.tidalDeviceExpires
+	if deviceCode!=""&&time.Now().After(expires) { h.tidalDeviceCode="";deviceCode="" }
+	h.deviceMu.Unlock()
+	if deviceCode=="" { writeJSON(w,http.StatusConflict,map[string]string{"error":"no_active_device_authorization"});return }
+	ctx,cancel:=context.WithTimeout(r.Context(),15*time.Second);defer cancel()
+	token,err:=h.tidal.PollDeviceLogin(ctx,deviceCode)
+	if err!=nil {
+		h.deviceMu.Lock();h.tidalDeviceCode="";h.deviceMu.Unlock()
+		writeJSON(w,http.StatusGone,map[string]string{"error":"tidal_device_authorization_expired_or_denied"})
+		return
+	}
+	if token==nil { writeJSON(w,http.StatusAccepted,map[string]string{"status":"pending"});return }
+	if err:=h.tidal.SaveDeviceToken(*token);err!=nil {
+		writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"tidal_token_storage_failed"})
+		return
+	}
+	h.deviceMu.Lock();h.tidalDeviceCode="";h.tidalDeviceExpires=time.Time{};h.deviceMu.Unlock()
+	writeJSON(w,http.StatusOK,map[string]string{"status":"connected"})
 }
