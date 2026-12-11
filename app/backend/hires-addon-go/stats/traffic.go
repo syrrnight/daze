@@ -7,6 +7,7 @@ import (
  "os"
  "path/filepath"
  "strings"
+ "strconv"
  "sync"
  "time"
 )
@@ -51,12 +52,14 @@ type TrafficStats struct {
  failoverReasons map[string]int64
  hourly map[int64]bucket
  daily map[int64]bucket
+ incidents []Incident
+ observedQuality map[string]ObservedQuality
  dirty bool
  lastSave time.Time
 }
 
 func New(path string) *TrafficStats {
- s:=&TrafficStats{path:path,started:time.Now(),byEndpoint:map[string]int64{},statuses:map[int]int64{},endpointStatus:map[string]map[int]int64{},clients:map[string]bool{},allTimeUsers:map[string]bool{},userLastSeen:map[string]int64{},streamerLastSeen:map[string]int64{},qualityTiers:map[string]int64{},failoverReasons:map[string]int64{},hourly:map[int64]bucket{},daily:map[int64]bucket{}}
+ s:=&TrafficStats{path:path,started:time.Now(),byEndpoint:map[string]int64{},statuses:map[int]int64{},endpointStatus:map[string]map[int]int64{},clients:map[string]bool{},allTimeUsers:map[string]bool{},userLastSeen:map[string]int64{},streamerLastSeen:map[string]int64{},qualityTiers:map[string]int64{},failoverReasons:map[string]int64{},hourly:map[int64]bucket{},daily:map[int64]bucket{},observedQuality:map[string]ObservedQuality{}}
  if path!="" {s.load()}
  return s
 }
@@ -73,7 +76,7 @@ func (s *TrafficStats) load() {
  b,e:=os.ReadFile(s.path);if e!=nil{return}
  var d map[string]any;if json.Unmarshal(b,&d)!=nil{return}
  s.TotalRequests=number(d["total_requests_all_time"]);s.TotalSearches=number(d["total_searches_all_time"]);s.TotalStreams=number(d["total_streams_all_time"])
- s.QobuzStreams=number(d["qobuz_streams_served"]);s.TidalStreams=number(d["tidal_streams_served"]);s.FailoverResolutions=number(d["failover_resolutions"]);s.FailoverStreams=number(d["failover_streams_served"]);s.LastFailover=number(d["last_failover_at"]);s.PrecacheResolutions=number(d["precache_resolutions"])
+ s.QobuzStreams=number(d["qobuz_streams_served"]);s.TidalStreams=number(d["tidal_streams_served"]);s.FailoverResolutions=number(d["failover_resolutions"]);s.FailoverStreams=number(d["failover_streams_served"]);s.LastFailover=number(d["last_failover_at"]);s.PrecacheResolutions=number(d["precache_resolutions"]); if raw,ok:=d["daily"].(map[string]any);ok { for k,v:=range raw { if n,e:=strconv.ParseInt(k,10,64);e==nil { if m,ok:=v.(map[string]any);ok { s.daily[n]=bucket{Requests:number(m["req"]),OK:number(m["ok"]),ClientErr:number(m["client_err"]),Err:number(m["err"])} } } } }; if raw,ok:=d["incidents"].([]any);ok { for _,v:=range raw { if m,ok:=v.(map[string]any);ok { s.incidents=append(s.incidents,Incident{At:number(m["at"]),StartedAt:number(m["started_at"]),EndedAt:number(m["ended_at"]),Count:max64(1,number(m["count"])),Kind:stringValue(m["kind"]),Severity:stringValue(m["severity"]),Provider:stringValue(m["provider"]),Detail:sanitizeIncident(stringValue(m["detail"]))}) } } }; if raw,ok:=d["observed_quality"].(map[string]any);ok { for k,v:=range raw { if m,ok:=v.(map[string]any);ok { s.observedQuality[k]=ObservedQuality{BitDepth:int(number(m["bit_depth"])),SampleRate:int(number(m["sample_rate"])),QualityLabel:stringValue(m["quality_label"])} } } }
 }
 func number(v any) int64 {switch n:=v.(type){case float64:return int64(n);case int64:return n};return 0}
 func (s *TrafficStats) Begin(endpoint string,addon bool) {
@@ -90,14 +93,14 @@ func (s *TrafficStats) End(status int,elapsed time.Duration,addon bool,endpoint 
  if addon {if s.endpointStatus[endpoint]==nil{s.endpointStatus[endpoint]=map[int]int64{}};s.endpointStatus[endpoint][status]++
  ms:=float64(elapsed)/float64(time.Millisecond);if ms<0{ms=0};if ms>2500{ms=2500};if s.AverageResponseMS==0{s.AverageResponseMS=ms}else{s.AverageResponseMS=.9*s.AverageResponseMS+.1*ms}
  now:=time.Now();h,d:=now.Unix()/3600,now.Unix()/86400;hb,db:=s.hourly[h],s.daily[d];hb.Requests++;db.Requests++
- if status>=200&&status<400||status==401{hb.OK++;db.OK++}else if status<500&&status>=400{hb.ClientErr++;db.ClientErr++}else{hb.Err++;db.Err++};s.hourly[h],s.daily[d]=hb,db;s.dirty=true
+ if status>=200&&status<400||status==401{hb.OK++;db.OK++}else if status<500&&status>=400{hb.ClientErr++;db.ClientErr++}else{hb.Err++;db.Err++};s.hourly[h],s.daily[d]=hb,db;if status>=500 { s.recordIncidentLocked("upstream_error","HTTP "+strconv.Itoa(status)+" on addon route",now.Unix()) };s.dirty=true
  } else if elapsed>=0 {ms:=float64(elapsed)/float64(time.Millisecond);if s.MonitorAverageResponseMS==0{s.MonitorAverageResponseMS=ms}else{s.MonitorAverageResponseMS=.85*s.MonitorAverageResponseMS+.15*ms}}
 }
 func (s *TrafficStats) RecordStreamServed(provider,label string,failover bool,depth,rate int,atmos bool,codec string) {
  s.mu.Lock();defer s.mu.Unlock();if provider=="qobuz"{s.QobuzStreams++};if provider=="tidal"{s.TidalStreams++};s.TotalStreams=s.QobuzStreams+s.TidalStreams
- if failover{s.FailoverStreams++;s.LastFailover=time.Now().Unix()};s.qualityTiers[QualityTier(label,depth,rate,atmos,codec)]++;s.dirty=true
+ if failover{s.FailoverStreams++;s.LastFailover=time.Now().Unix()};s.qualityTiers[QualityTier(label,depth,rate,atmos,codec)]++;s.observeQualityLocked(provider,label,depth,rate);s.dirty=true
 }
-func (s *TrafficStats) RecordFailover(reason string) {s.mu.Lock();defer s.mu.Unlock();s.FailoverResolutions++;if reason==""{reason="provider failover"};s.failoverReasons[reason]++;s.LastFailover=time.Now().Unix();s.dirty=true}
+func (s *TrafficStats) RecordFailover(reason string) {s.mu.Lock();defer s.mu.Unlock();s.FailoverResolutions++;if reason==""{reason="provider failover"};s.failoverReasons[reason]++;s.LastFailover=time.Now().Unix();s.recordIncidentLocked("failover",reason,s.LastFailover);s.dirty=true}
 func (s *TrafficStats) RecordPrecacheResolution(){s.mu.Lock();s.PrecacheResolutions++;s.dirty=true;s.mu.Unlock()}
 func (s *TrafficStats) SearchCache(hit bool){s.mu.Lock();if hit{s.SearchHits++}else{s.SearchMisses++};s.mu.Unlock()}
 func (s *TrafficStats) StreamCache(hit bool){s.mu.Lock();if hit{s.StreamHits++}else{s.StreamMisses++};s.mu.Unlock()}
@@ -114,11 +117,11 @@ func (s *TrafficStats) HourlyTimeline(hours int) []map[string]any {
 }
 func (s *TrafficStats) Snapshot() map[string]any {
  s.mu.Lock();defer s.mu.Unlock();hits:=s.SearchHits+s.StreamHits;ops:=hits+s.SearchMisses+s.StreamMisses;rate:=float64(0);if ops>0{rate=float64(hits)/float64(ops)*100}
- return map[string]any{"uptime_seconds":int64(time.Since(s.started).Seconds()),"requests":s.Requests,"total_requests_all_time":s.TotalRequests,"total_searches_all_time":s.TotalSearches,"total_streams_all_time":s.TotalStreams,"streams_served":s.TotalStreams,"monitor_requests":s.MonitorRequests,"monitor_avg_response_ms":s.MonitorAverageResponseMS,"by_endpoint":s.byEndpoint,"clients":len(s.clients),"clients_truncated":s.clientsTruncated,"users":map[string]int64{"total_all_time":s.allTimeUserCount},"in_flight":s.InFlight,"peak_in_flight":s.PeakInFlight,"avg_response_ms":s.AverageResponseMS,"providers":map[string]any{"qobuz_streams":s.QobuzStreams,"tidal_streams":s.TidalStreams,"streams_served":s.TotalStreams,"failovers":s.FailoverResolutions,"failover_resolutions":s.FailoverResolutions,"failover_streams_served":s.FailoverStreams,"failover_reasons":s.failoverReasons,"last_failover_at":s.LastFailover},"quality_tiers":s.qualityTiers,"precache_resolutions":s.PrecacheResolutions,"cache":map[string]any{"hit_rate_percent":rate,"search":map[string]int64{"hits":s.SearchHits,"misses":s.SearchMisses},"stream":map[string]int64{"hits":s.StreamHits,"misses":s.StreamMisses}},"client_rate_limited":s.ClientRateLimited}
+ return map[string]any{"uptime_seconds":int64(time.Since(s.started).Seconds()),"requests":s.Requests,"total_requests_all_time":s.TotalRequests,"total_searches_all_time":s.TotalSearches,"total_streams_all_time":s.TotalStreams,"streams_served":s.TotalStreams,"monitor_requests":s.MonitorRequests,"monitor_avg_response_ms":s.MonitorAverageResponseMS,"by_endpoint":s.byEndpoint,"clients":len(s.clients),"clients_truncated":s.clientsTruncated,"users":s.activeUserCountsLocked(time.Now().Unix()),"in_flight":s.InFlight,"peak_in_flight":s.PeakInFlight,"avg_response_ms":s.AverageResponseMS,"providers":map[string]any{"qobuz_streams":s.QobuzStreams,"tidal_streams":s.TidalStreams,"streams_served":s.TotalStreams,"failovers":s.FailoverResolutions,"failover_resolutions":s.FailoverResolutions,"failover_streams_served":s.FailoverStreams,"failover_reasons":s.failoverReasons,"last_failover_at":s.LastFailover},"quality_tiers":s.qualityTiers,"observed_quality":s.observedQuality,"endpoint_status":s.endpointStatus,"statuses":s.statuses,"daily":s.DailyTimeline(30),"incidents":s.RecentIncidents(12),"precache_resolutions":s.PrecacheResolutions,"cache":map[string]any{"hit_rate_percent":rate,"search":map[string]int64{"hits":s.SearchHits,"misses":s.SearchMisses},"stream":map[string]int64{"hits":s.StreamHits,"misses":s.StreamMisses}},"client_rate_limited":s.ClientRateLimited}
 }
 func (s *TrafficStats) Save(force bool) error {
  if s.path==""{return nil};s.mu.Lock();if !force&&(!s.dirty||time.Since(s.lastSave)<15*time.Second){s.mu.Unlock();return nil}
- d:=map[string]any{"total_requests_all_time":s.TotalRequests,"total_searches_all_time":s.TotalSearches,"total_streams_all_time":s.TotalStreams,"qobuz_streams_served":s.QobuzStreams,"tidal_streams_served":s.TidalStreams,"failover_resolutions":s.FailoverResolutions,"failover_streams_served":s.FailoverStreams,"last_failover_at":s.LastFailover,"precache_resolutions":s.PrecacheResolutions,"all_time_user_count":s.allTimeUserCount,"all_time_users":keys(s.allTimeUsers),"updated_at":time.Now().Unix()}
+ d:=map[string]any{"total_requests_all_time":s.TotalRequests,"total_searches_all_time":s.TotalSearches,"total_streams_all_time":s.TotalStreams,"qobuz_streams_served":s.QobuzStreams,"tidal_streams_served":s.TidalStreams,"failover_resolutions":s.FailoverResolutions,"failover_streams_served":s.FailoverStreams,"last_failover_at":s.LastFailover,"precache_resolutions":s.PrecacheResolutions,"daily":bucketMap(s.daily),"incidents":s.incidents,"observed_quality":s.observedQuality,"all_time_user_count":s.allTimeUserCount,"all_time_users":keys(s.allTimeUsers),"updated_at":time.Now().Unix()}
  s.dirty=false;s.lastSave=time.Now();s.mu.Unlock()
  b,e:=json.Marshal(d);if e!=nil{return e};if e=os.MkdirAll(filepath.Dir(s.path),0755);e!=nil{return e};tmp:=s.path+".tmp";if e=os.WriteFile(tmp,b,0600);e!=nil{return e};return os.Rename(tmp,s.path)
 }
