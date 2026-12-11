@@ -25,6 +25,7 @@ type ResolvedStream struct {
 	Codec      string `json:"codec,omitempty"`
 	Container  string `json:"container,omitempty"`
 	Manifest   string `json:"manifest"`
+	ManifestData string `json:"-"`
 	Encrypted  bool   `json:"encrypted"`
 	SampleRate uint32 `json:"sampleRate,omitempty"`
 	BitDepth   uint8  `json:"bitDepth,omitempty"`
