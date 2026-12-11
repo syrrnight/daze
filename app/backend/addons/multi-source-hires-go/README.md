@@ -49,13 +49,16 @@ The response is `{"status":"pending"}` while approval is pending and `{"status":
 
 ## Qobuz configuration
 
-Native signed Qobuz playback is enabled when all three values are configured:
+Native signed Qobuz playback is enabled when `QOBUZ_APP_SECRET` is configured and either an account token or password login is available.
 
-- `QOBUZ_APP_SECRET`
-- `QOBUZ_USER_AUTH_TOKEN`
-- `QOBUZ_USER_ID`
+- `QOBUZ_APP_SECRET`: required for signed stream requests.
+- `QOBUZ_USER_AUTH_TOKEN` and `QOBUZ_USER_ID`: existing account-token login (both optional when using password login).
+- `QOBUZ_EMAIL` and `QOBUZ_PASSWORD`: optional password login. The Go client sends the MD5 digest expected by Qobuz; the plaintext password is not sent to Qobuz.
+- `QOBUZ_PASSWORD_MD5`: alternatively provide an already-computed MD5 password digest.
+- `QOBUZ_TOKEN_FILE`: optional private token file. The client loads a valid owner-only token file and writes refreshed credentials atomically with owner-only permissions (0600).
+- `QOBUZ_APP_ID` and `QOBUZ_BASE_URL`: optional API settings.
 
-Optional: `QOBUZ_APP_ID` and `QOBUZ_BASE_URL`. Without these credentials, the resolver retains its configured upstream compatibility bridge.
+When a configured account token is rejected, the resolver can fall back to password login and persist the replacement token. Without native credentials, the resolver retains its configured upstream compatibility bridge.
 
 ## Important limitations
 
