@@ -47,3 +47,34 @@ func TestOnlyGetAndHeadAllowed(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/healthz", nil))
 	if rec.Code != http.StatusMethodNotAllowed { t.Fatalf("status = %d", rec.Code) }
 }
+
+func TestManifestContractAndHead(t *testing.T) {
+	settings := config.Defaults()
+	settings.AddonID = "test.addon"
+	settings.AddonName = "Test Hi-Res"
+	settings.AddonVersion = "2.3.4"
+	settings.AllowDownloads = false
+	settings.CheckValidLossless = true
+	h := NewHandler(settings, stats.New(""))
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/manifest.json", nil))
+	if rec.Code != http.StatusOK { t.Fatalf("manifest status = %d", rec.Code) }
+	var manifest map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &manifest); err != nil { t.Fatal(err) }
+	if manifest["id"] != "test.addon" || manifest["name"] != "Test Hi-Res" || manifest["version"] != "2.3.4" {
+		t.Fatalf("unexpected manifest identity: %#v", manifest)
+	}
+	if manifest["allowDownloads"] != float64(0) || manifest["checkValidLossless"] != float64(1) {
+		t.Fatalf("unexpected manifest flags: %#v", manifest)
+	}
+	resources, ok := manifest["resources"].([]any)
+	if !ok || len(resources) != 2 || resources[0] != "search" || resources[1] != "stream" {
+		t.Fatalf("unexpected resources: %#v", manifest["resources"])
+	}
+
+	head := httptest.NewRecorder()
+	h.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/manifest.json", nil))
+	if head.Code != http.StatusOK { t.Fatalf("manifest HEAD status = %d", head.Code) }
+	if head.Body.Len() != 0 { t.Fatalf("manifest HEAD returned %d body bytes", head.Body.Len()) }
+}
