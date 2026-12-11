@@ -37,6 +37,7 @@ type NativeTidalResolver struct {
 	pendingExpiresAt time.Time
 	pendingInterval int
 	mu sync.Mutex
+	tokenFileMu sync.Mutex
 }
 
 func NewNativeTidalResolverFromEnv(client *http.Client)*NativeTidalResolver{
@@ -335,12 +336,17 @@ func (r *NativeTidalResolver) loadTokenFile(){
 
 func (r *NativeTidalResolver) saveTokenFile()error{
 	if r.TokenFile==""{return nil}
+	r.tokenFileMu.Lock();defer r.tokenFileMu.Unlock()
 	if strings.TrimSpace(r.AccessToken)==""{return fmt.Errorf("no Tidal access token to persist")}
 	state:=struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresAt int64 `json:"expires_at"`;UserID string `json:"user_id,omitempty"`;CountryCode string `json:"country_code,omitempty"`}{r.AccessToken,r.RefreshToken,r.ExpiresAt.Unix(),r.UserID,r.CountryCode}
 	data,err:=json.Marshal(state);if err!=nil{return err}
 	dir:=filepath.Dir(r.TokenFile);if err:=os.MkdirAll(dir,0700);err!=nil{return err}
 	tmp:=r.TokenFile+".tmp"
-	if err:=os.WriteFile(tmp,data,0600);err!=nil{return err}
+	file,err:=os.OpenFile(tmp,os.O_WRONLY|os.O_CREATE|os.O_TRUNC,0600);if err!=nil{return err}
+	if err=file.Chmod(0600);err==nil{_,err=file.Write(data)}
+	if err==nil{err=file.Sync()}
+	closeErr:=file.Close();if err==nil{err=closeErr}
+	if err!=nil{_ = os.Remove(tmp);return err}
 	if err:=os.Rename(tmp,r.TokenFile);err!=nil{_ = os.Remove(tmp);return err}
 	return nil
 }
