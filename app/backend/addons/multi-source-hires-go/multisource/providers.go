@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"os"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -119,10 +118,33 @@ func SearchCatalogues(ctx context.Context, client *http.Client, query, monochrom
 	results:=make([]result,len(searches));var wg sync.WaitGroup
 	for i,fn:=range searches{wg.Add(1);go func(i int,fn func()([]Track,error)){defer wg.Done();results[i].tracks,results[i].err=fn()}(i,fn)}
 	wg.Wait()
-	combined:=make([]Track,0,60);seen:=map[string]bool{};failures:=0
-	for _,r:=range results{if r.err!=nil{failures++;continue};for _,t:=range r.tracks{if !seen[t.ID]{seen[t.ID]=true;combined=append(combined,t)}}}
+	combined:=make([]Track,0,40);seen:=map[string]bool{};failures:=0
+	for _,r:=range results{
+		if r.err!=nil{failures++;continue}
+		for _,t:=range r.tracks{
+			key:=normaliseTrackText(t.Title)+"|"+normaliseTrackText(t.Artist)+"|"+fmt.Sprint(t.Duration)
+			if seen[key]{continue};seen[key]=true;combined=append(combined,t)
+			if len(combined)>=40{break}
+		}
+		if len(combined)>=40{break}
+	}
 	if failures==len(results){return combined,fmt.Errorf("all catalogue providers failed")}
 	return combined,nil
 }
 
-var _ = strconv.Itoa
+
+func normaliseTrackText(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	var b strings.Builder
+	space := false
+	for _, r := range value {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r); space = false
+		} else if r >= 0x00c0 && r <= 0x024f {
+			b.WriteRune(r); space = false
+		} else if !space && b.Len() > 0 {
+			b.WriteByte(' '); space = true
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
