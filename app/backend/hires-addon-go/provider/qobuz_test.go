@@ -110,3 +110,54 @@ func TestResolveRejectsPreviewAndInsecureURLs(t *testing.T) {
 	}
 }
 
+
+
+func TestQobuzHealthAndPasswordRecovery(t *testing.T) {
+	var passwordLogin bool
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path!="/user/login" { http.NotFound(w,r); return }
+		if r.URL.Query().Get("user_auth_token")=="stale-token" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = json.NewEncoder(w).Encode(map[string]any{"status":"error","message":"invalid token"})
+			return
+		}
+		if r.URL.Query().Get("email")=="listener@example.test" && r.URL.Query().Get("password")==passwordDigest("secret") {
+			passwordLogin=true
+			_ = json.NewEncoder(w).Encode(map[string]any{"user_auth_token":"recovered-token","user":map[string]any{"id":"user-7"}})
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		_ = json.NewEncoder(w).Encode(map[string]any{"status":"error","message":"unauthorized"})
+	}))
+	defer server.Close()
+	settings:=config.Defaults()
+	settings.QobuzBaseURL=server.URL
+	settings.QobuzAppSecret="app-secret"
+	settings.QobuzUserAuthToken="stale-token"
+	settings.QobuzUserID="user-7"
+	settings.QobuzEmail="listener@example.test"
+	settings.QobuzPassword="secret"
+	q:=NewQobuz(settings,server.Client())
+	status:=q.CheckHealth(context.Background())
+	if !status.Configured||!status.Healthy||status.UserID!="user-7"||status.CheckedAt==nil||status.LatencyMS<=0 {
+		t.Fatalf("unexpected Qobuz health status: %#v",status)
+	}
+	if !passwordLogin { t.Fatal("Qobuz did not recover through password login") }
+	if !q.Status().Healthy { t.Fatal("health snapshot was not retained") }
+}
+
+func TestQobuzHealthReportsInvalidSavedTokenWithoutPassword(t *testing.T) {
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.WriteHeader(http.StatusUnauthorized)
+		_ = json.NewEncoder(w).Encode(map[string]any{"status":"error","message":"invalid token"})
+	}))
+	defer server.Close()
+	settings:=config.Defaults()
+	settings.QobuzBaseURL=server.URL
+	settings.QobuzAppSecret="app-secret"
+	settings.QobuzUserAuthToken="stale-token"
+	settings.QobuzUserID="user-7"
+	q:=NewQobuz(settings,server.Client())
+	status:=q.CheckHealth(context.Background())
+	if status.Healthy||status.LastError=="" { t.Fatalf("invalid account was not reported: %#v",status) }
+}
