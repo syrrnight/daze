@@ -120,3 +120,45 @@ func TestStreamReturnsLocalURLForSegmentedTidalDASH(t *testing.T){
 	manifestW:=httptest.NewRecorder();h.ServeHTTP(manifestW,manifestReq)
 	if manifestW.Code!=http.StatusOK||manifestW.Body.String()!=mpd{t.Fatalf("manifest status=%d body=%q",manifestW.Code,manifestW.Body.String())}
 }
+
+func TestTidalDeviceLoginRequiresAdminToken(t *testing.T){
+	t.Setenv("TIDAL_DEVICE_AUTH_TOKEN","")
+	h:=(&apiHandler{}).routes()
+	w:=httptest.NewRecorder()
+	h.ServeHTTP(w,httptest.NewRequest(http.MethodPost,"/auth/tidal/device",nil))
+	if w.Code!=http.StatusUnauthorized{t.Fatalf("unauthorized device login status=%d",w.Code)}
+}
+
+func TestTidalDeviceLoginFlow(t *testing.T){
+	t.Setenv("TIDAL_DEVICE_AUTH_TOKEN","admin-secret")
+	polls:=0
+	upstream:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		switch r.URL.Path{
+		case "/device_authorization":
+			_,_=w.Write([]byte(`{"deviceCode":"device-code","userCode":"ABCD-EFGH","verificationUri":"link.tidal.com","verificationUriComplete":"https://link.tidal.com/ABCD","expiresIn":300,"interval":2}`))
+		case "/token":
+			if r.FormValue("grant_type")=="urn:ietf:params:oauth:grant-type:device_code"{
+				polls++
+				if polls==1{w.WriteHeader(http.StatusBadRequest);_,_=w.Write([]byte(`{"error":"authorization_pending"}`));return}
+				_,_=w.Write([]byte(`{"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"user":{"userId":"42","countryCode":"GB"}}`));return
+			}
+			http.Error(w,"unexpected grant",http.StatusBadRequest)
+		default:http.NotFound(w,r)
+		}
+	}))
+	defer upstream.Close()
+	client:=upstream.Client()
+	native:=&multisource.NativeTidalResolver{AuthBase:upstream.URL,APIBase:upstream.URL,Client:client,ClientID:"client",ClientSecret:"secret",DeviceAuthSecret:"admin-secret"}
+	h:=(&apiHandler{client:client,tidal:&multisource.TidalResolver{Native:native}}).routes()
+	request:=func(path string)*httptest.ResponseRecorder{
+		req:=httptest.NewRequest(http.MethodPost,path,nil);req.Header.Set("X-Admin-Token","admin-secret")
+		w:=httptest.NewRecorder();h.ServeHTTP(w,req);return w
+	}
+	start:=request("/auth/tidal/device")
+	if start.Code!=http.StatusOK||!strings.Contains(start.Body.String(),"ABCD-EFGH"){t.Fatalf("device start status=%d body=%s",start.Code,start.Body.String())}
+	pending:=request("/auth/tidal/poll")
+	if pending.Code!=http.StatusOK||!strings.Contains(pending.Body.String(),"pending"){t.Fatalf("pending poll status=%d body=%s",pending.Code,pending.Body.String())}
+	complete:=request("/auth/tidal/poll")
+	if complete.Code!=http.StatusOK||!strings.Contains(complete.Body.String(),"authorized"){t.Fatalf("completed poll status=%d body=%s",complete.Code,complete.Body.String())}
+	if native.AccessToken!="new-access"||native.RefreshToken!="new-refresh"||native.UserID!="42"||native.CountryCode!="GB"{t.Fatalf("tokens/session not stored in resolver: %#v",native)}
+}
