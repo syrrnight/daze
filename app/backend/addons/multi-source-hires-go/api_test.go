@@ -156,8 +156,10 @@ func TestTidalDeviceLoginFlow(t *testing.T){
 	}
 	start:=request("/auth/tidal/device")
 	if start.Code!=http.StatusOK||!strings.Contains(start.Body.String(),"ABCD-EFGH"){t.Fatalf("device start status=%d body=%s",start.Code,start.Body.String())}
+	time.Sleep(2100*time.Millisecond)
 	pending:=request("/auth/tidal/poll")
 	if pending.Code!=http.StatusOK||!strings.Contains(pending.Body.String(),"pending"){t.Fatalf("pending poll status=%d body=%s",pending.Code,pending.Body.String())}
+	time.Sleep(2100*time.Millisecond)
 	complete:=request("/auth/tidal/poll")
 	if complete.Code!=http.StatusOK||!strings.Contains(complete.Body.String(),"authorized"){t.Fatalf("completed poll status=%d body=%s",complete.Code,complete.Body.String())}
 	if native.AccessToken!="new-access"||native.RefreshToken!="new-refresh"||native.UserID!="42"||native.CountryCode!="GB"{t.Fatalf("tokens/session not stored in resolver: %#v",native)}
