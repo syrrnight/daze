@@ -35,6 +35,7 @@ type NativeTidalResolver struct {
 	DeviceAuthSecret string
 	pendingDeviceCode string
 	pendingExpiresAt time.Time
+	pendingNextPoll time.Time
 	pendingInterval int
 	mu sync.Mutex
 	tokenFileMu sync.Mutex
@@ -286,15 +287,16 @@ func (r *NativeTidalResolver) StartDeviceAuth(ctx context.Context)(*TidalDeviceA
 	if verification==""{verification="https://link.tidal.com"}
 	if body.ExpiresIn<=0{body.ExpiresIn=300};if body.Interval<2{body.Interval=2}
 	r.mu.Lock()
-	r.pendingDeviceCode=body.DeviceCode;r.pendingExpiresAt=time.Now().Add(time.Duration(body.ExpiresIn)*time.Second);r.pendingInterval=body.Interval
+	r.pendingDeviceCode=body.DeviceCode;r.pendingExpiresAt=time.Now().Add(time.Duration(body.ExpiresIn)*time.Second);r.pendingInterval=body.Interval;r.pendingNextPoll=time.Now().Add(time.Duration(body.Interval)*time.Second)
 	r.mu.Unlock()
 	return &TidalDeviceAuth{VerificationURI:verification,VerificationURIComplete:complete,UserCode:body.UserCode,ExpiresIn:body.ExpiresIn,Interval:body.Interval},nil
 }
 
 func (r *NativeTidalResolver) PollDeviceAuth(ctx context.Context)(bool,error){
 	if r==nil||r.Client==nil||r.DeviceAuthSecret==""{return false,fmt.Errorf("Tidal device login is disabled")}
-	r.mu.Lock();deviceCode:=r.pendingDeviceCode;expired:=deviceCode==""||time.Now().After(r.pendingExpiresAt);r.mu.Unlock()
+	r.mu.Lock();deviceCode:=r.pendingDeviceCode;now:=time.Now();expired:=deviceCode==""||now.After(r.pendingExpiresAt);wait:=now.Before(r.pendingNextPoll);if !expired&&!wait{r.pendingNextPoll=now.Add(time.Duration(r.pendingInterval)*time.Second)};r.mu.Unlock()
 	if expired{return false,fmt.Errorf("Tidal device authorization is missing or expired")}
+	if wait{return false,nil}
 	form:=url.Values{"client_id":{r.ClientID},"client_secret":{r.ClientSecret},"device_code":{deviceCode},"grant_type":{"urn:ietf:params:oauth:grant-type:device_code"},"scope":{"r_usr w_usr w_sub"}}
 	req,err:=http.NewRequestWithContext(ctx,http.MethodPost,strings.TrimRight(r.AuthBase,"/")+"/token",strings.NewReader(form.Encode()));if err!=nil{return false,err}
 	req.Header.Set("Content-Type","application/x-www-form-urlencoded");req.Header.Set("Accept","application/json")
@@ -303,7 +305,8 @@ func (r *NativeTidalResolver) PollDeviceAuth(ctx context.Context)(bool,error){
 	if err:=json.NewDecoder(io.LimitReader(resp.Body,1<<20)).Decode(&body);err!=nil{return false,fmt.Errorf("invalid Tidal device token response")}
 	if resp.StatusCode!=http.StatusOK{
 		code:=strings.ToLower(fmt.Sprint(body["error"]))
-		if code=="authorization_pending"||code=="slow_down"||numberFromAny(body["sub_status"])==1002{return false,nil}
+		if code=="slow_down"{r.mu.Lock();r.pendingInterval+=5;r.pendingNextPoll=time.Now().Add(time.Duration(r.pendingInterval)*time.Second);r.mu.Unlock();return false,nil}
+		if code=="authorization_pending"||numberFromAny(body["sub_status"])==1002{return false,nil}
 		if code=="expired_token"||code=="access_denied"{r.mu.Lock();r.pendingDeviceCode="";r.mu.Unlock();return false,fmt.Errorf("Tidal device authorization %s",code)}
 		return false,nil
 	}
@@ -318,7 +321,7 @@ func (r *NativeTidalResolver) PollDeviceAuth(ctx context.Context)(bool,error){
 		if id:=strings.TrimSpace(fmt.Sprint(user["userId"]));id!=""&&id!="<nil>"{r.UserID=id}
 		if country:=strings.TrimSpace(fmt.Sprint(user["countryCode"]));country!=""&&country!="<nil>"{r.CountryCode=strings.ToUpper(country)}
 	}
-	r.pendingDeviceCode="";r.pendingExpiresAt=time.Time{}
+	r.pendingDeviceCode="";r.pendingExpiresAt=time.Time{};r.pendingNextPoll=time.Time{}
 	r.mu.Unlock()
 	if err:=r.saveTokenFile();err!=nil{return true,fmt.Errorf("Tidal login succeeded but token persistence failed: %w",err)}
 	return true,nil
@@ -342,10 +345,10 @@ func (r *NativeTidalResolver) loadTokenFile(){
 
 func (r *NativeTidalResolver) saveTokenFile()error{
 	if r.TokenFile==""{return nil}
+	r.tokenFileMu.Lock();defer r.tokenFileMu.Unlock()
 	r.mu.Lock()
 	access,refresh,expires,userID,country:=r.AccessToken,r.RefreshToken,r.ExpiresAt.Unix(),r.UserID,r.CountryCode
 	r.mu.Unlock()
-	r.tokenFileMu.Lock();defer r.tokenFileMu.Unlock()
 	if strings.TrimSpace(access)==""{return fmt.Errorf("no Tidal access token to persist")}
 	state:=struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresAt int64 `json:"expires_at"`;UserID string `json:"user_id,omitempty"`;CountryCode string `json:"country_code,omitempty"`}{access,refresh,expires,userID,country}
 	data,err:=json.Marshal(state);if err!=nil{return err}
