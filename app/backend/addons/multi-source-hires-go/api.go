@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -29,16 +32,18 @@ type apiHandler struct {
 	arcod *multisource.ArcodResolver
 	monochrome *multisource.MonochromeResolver
 	metadata *multisource.Cache[multisource.Track]
+	dash *multisource.Cache[string]
 	search func(context.Context, *http.Client, string, string) ([]multisource.Track, error)
 }
 
 func newAPIHandler() http.Handler {
 	client := &http.Client{Timeout: 8*time.Second}
-	return (&apiHandler{client:client,qobuz:multisource.NewQobuzResolver(client),tidal:multisource.NewTidalResolver(client),arcod:multisource.NewArcodResolver(client),monochrome:multisource.NewMonochromeResolver(),metadata:multisource.NewCache[multisource.Track](30*time.Minute,2000),search:multisource.SearchCatalogues}).routes()
+	return (&apiHandler{client:client,qobuz:multisource.NewQobuzResolver(client),tidal:multisource.NewTidalResolver(client),arcod:multisource.NewArcodResolver(client),monochrome:multisource.NewMonochromeResolver(),metadata:multisource.NewCache[multisource.Track](30*time.Minute,2000),dash:multisource.NewCache[string](2*time.Hour,256),search:multisource.SearchCatalogues}).routes()
 }
 
 func (h *apiHandler) routes() http.Handler {
 	if h.metadata == nil { h.metadata = multisource.NewCache[multisource.Track](30*time.Minute,2000) }
+	if h.dash == nil { h.dash = multisource.NewCache[string](2*time.Hour,256) }
 	if h.arcod == nil { h.arcod = multisource.NewArcodResolver(h.client) }
 	if h.monochrome == nil { h.monochrome = multisource.NewMonochromeResolver() }
 	mux := http.NewServeMux()
@@ -72,6 +77,14 @@ func (h *apiHandler) handle(w http.ResponseWriter,r *http.Request) {
 	path := strings.TrimRight(r.URL.Path,"/")
 	if path == "" || path == "/manifest.json" { writeJSON(w,http.StatusOK,manifest); return }
 	switch {
+	case strings.HasPrefix(path,"/dash/") && strings.HasSuffix(path,".mpd"):
+		id:=strings.TrimSuffix(strings.TrimPrefix(path,"/dash/"),".mpd")
+		if len(id)!=24 { writeJSON(w,http.StatusNotFound,map[string]string{"error":"manifest not found"}); return }
+		if _,err:=hex.DecodeString(id);err!=nil { writeJSON(w,http.StatusNotFound,map[string]string{"error":"manifest not found"}); return }
+		mpd,ok:=h.dash.Get(id);if !ok { writeJSON(w,http.StatusNotFound,map[string]string{"error":"manifest expired or not found"}); return }
+		w.Header().Set("Content-Type","application/dash+xml; charset=utf-8")
+		w.Header().Set("Cache-Control","private, max-age=300")
+		w.WriteHeader(http.StatusOK);_,_=w.Write([]byte(mpd))
 	case path == "/health":
 		writeJSON(w,http.StatusOK,map[string]any{"ok":true,"service":"multi-source-hires-go"})
 	case path == "/search":
@@ -95,6 +108,13 @@ func (h *apiHandler) handle(w http.ResponseWriter,r *http.Request) {
 		}
 		if err != nil { writeJSON(w,http.StatusBadGateway,map[string]string{"error":"provider resolution failed"}); return }
 		if stream == nil { writeJSON(w,http.StatusNotFound,map[string]string{"error":"not available in this addon"}); return }
+		if stream.Manifest=="dash" {
+			if stream.ManifestData==""||len(stream.ManifestData)>64<<10 { writeJSON(w,http.StatusBadGateway,map[string]string{"error":"invalid DASH manifest"}); return }
+			sum:=sha256.Sum256([]byte(stream.ManifestData));manifestID:=hex.EncodeToString(sum[:])[:24]
+			h.dash.Set(manifestID,stream.ManifestData)
+			stream.ManifestData=""
+			stream.URL=dashManifestURL(r,manifestID)
+		}
 		writeJSON(w,http.StatusOK,stream)
 	default:
 		writeJSON(w,http.StatusNotFound,map[string]string{"error":"not found"})
@@ -162,4 +182,20 @@ func artistNamesOverlap(a,b string) bool {
 	left,right:=parts(a),parts(b)
 	for name:=range left { if right[name] { return true } }
 	return false
+}
+
+func dashManifestURL(r *http.Request,id string)string{
+	path:="/dash/"+id+".mpd"
+	if configured:=strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_BASE_URL")),"/");configured!=""{
+		base,err:=url.Parse(configured)
+		if err==nil&&(base.Scheme=="https"||base.Scheme=="http")&&base.Host!=""&&base.User==nil{
+			return configured+path
+		}
+	}
+	host:=strings.TrimSpace(r.Host)
+	parsed,err:=url.Parse("https://"+host)
+	if err!=nil||parsed.Host==""||parsed.User!=nil||parsed.Path!=""||parsed.Host!=host{return path}
+	scheme:="http"
+	if r.TLS!=nil||strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")),"https"){scheme="https"}
+	return (&url.URL{Scheme:scheme,Host:host,Path:path}).String()
 }
