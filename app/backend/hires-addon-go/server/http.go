@@ -57,6 +57,7 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) *Handler 
 	mux.HandleFunc("/admin/tidal/logout", h.tidalLogout)
 	mux.HandleFunc("/admin/qobuz/status", h.qobuzStatus)
 	mux.HandleFunc("/admin/qobuz/health", h.qobuzHealth)
+	mux.HandleFunc("/admin/qobuz/logout", h.qobuzLogout)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
@@ -402,4 +403,11 @@ func (h *Handler) qobuzHealth(w http.ResponseWriter, r *http.Request) {
 	code:=http.StatusOK
 	if !status.Healthy { code=http.StatusServiceUnavailable }
 	writeJSON(w,code,status)
+}
+
+func (h *Handler) qobuzLogout(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost { writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"}); return }
+	if !h.authorizeAdmin(w,r) { return }
+	if err := h.qobuz.Logout(); err != nil { writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"qobuz_logout_failed"}); return }
+	writeJSON(w,http.StatusOK,map[string]string{"status":"disconnected"})
 }
