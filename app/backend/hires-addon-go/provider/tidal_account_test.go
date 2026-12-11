@@ -77,7 +77,7 @@ func TestTidalRecordsSuccessfulTokenRecovery(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"access_token":"recovered-access","refresh_token":"rotated-refresh","expires_in":3600})
 	}))
 	defer server.Close()
-	settings:=config.Defaults();settings.TidalAuthBaseURL=server.URL;settings.TidalClientID="client";settings.TidalClientSecret="secret";settings.TidalAccessToken="expired";settings.TidalRefreshToken="refresh";settings.TidalTokenExpiresAt=1
+	settings:=config.Defaults();settings.DataDir=t.TempDir();settings.TidalAuthBaseURL=server.URL;settings.TidalClientID="client";settings.TidalClientSecret="secret";settings.TidalAccessToken="expired";settings.TidalRefreshToken="refresh";settings.TidalTokenExpiresAt=1
 	tidal:=NewTidal(settings,server.Client())
 	if err:=tidal.ensureToken(context.Background());err!=nil{t.Fatal(err)}
 	status:=tidal.Status()
