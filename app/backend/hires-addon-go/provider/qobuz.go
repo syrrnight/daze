@@ -274,6 +274,20 @@ func (q *Qobuz) CheckHealth(ctx context.Context) QobuzStatus {
 }
 
 
+// Logout clears locally stored Qobuz credentials. It does not revoke the session at Qobuz.
+func (q *Qobuz) Logout() error {
+	q.mu.Lock()
+	path := q.settings.TokenPath()
+	q.settings.QobuzUserAuthToken = ""
+	q.settings.QobuzUserID = ""
+	q.status = QobuzStatus{}
+	q.mu.Unlock()
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("remove saved Qobuz credentials: %w", err)
+	}
+	return nil
+}
+
 // RunHealthMonitor checks the account immediately and then at the configured interval.
 func (q *Qobuz) RunHealthMonitor(ctx context.Context, interval time.Duration, onResult func(QobuzStatus)) {
 	if interval<=0 { interval=6*time.Hour }
