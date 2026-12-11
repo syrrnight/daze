@@ -27,8 +27,10 @@ func NewTidalResolver(client *http.Client) *TidalResolver {
 }
 
 // Resolve verifies that the Tidal index returns a directly playable FLAC stream.
-func (r *TidalResolver) Resolve(ctx context.Context, id string) (*ResolvedStream, error) {
-	if r != nil && r.Native != nil { return r.Native.Resolve(ctx,id,"max") }
+func (r *TidalResolver) Resolve(ctx context.Context, id string) (*ResolvedStream, error) { return r.ResolveQuality(ctx,id,"max","") }
+
+func (r *TidalResolver) ResolveQuality(ctx context.Context,id,quality,atmos string)(*ResolvedStream,error){
+	if r != nil && r.Native != nil { return r.Native.ResolveWithMode(ctx,id,quality,atmos) }
 	trackID := strings.TrimPrefix(strings.TrimSpace(id), "td:")
 	if len(trackID) < 15 || !qobuzTrackID.MatchString(trackID) {
 		return nil, fmt.Errorf("invalid Tidal track ID")
