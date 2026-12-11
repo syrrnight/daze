@@ -29,6 +29,7 @@ type NativeTidalResolver struct {
 	ClientID string
 	ClientSecret string
 	CountryCode string
+	UserID string
 	ExpiresAt time.Time
 	TokenFile string
 	DeviceAuthSecret string
