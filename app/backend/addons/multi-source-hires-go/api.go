@@ -30,7 +30,7 @@ type apiHandler struct {
 
 func newAPIHandler() http.Handler {
 	client := &http.Client{Timeout: 8*time.Second}
-	return (&apiHandler{client:client,qobuz:multisource.NewQobuzResolver(client),tidal:multisource.NewTidalResolver(client),search:multisource.SearchMonochrome}).routes()
+	return (&apiHandler{client:client,qobuz:multisource.NewQobuzResolver(client),tidal:multisource.NewTidalResolver(client),search:multisource.SearchCatalogues}).routes()
 }
 
 func (h *apiHandler) routes() http.Handler {
