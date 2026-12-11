@@ -30,6 +30,10 @@ type Tidal struct {
 	tokenError string
 	tokenCheckedAt time.Time
 	healthLatencyMS float64
+	recoveryAttempts int
+	lastRecoveryAttempt time.Time
+	lastRecoverySuccess time.Time
+	recoveryError string
 	subscription string
 	userID string
 }
@@ -89,7 +93,10 @@ func (t *Tidal) refresh(ctx context.Context) error {
 	return t.refreshLocked(ctx)
 }
 
-func (t *Tidal) refreshLocked(ctx context.Context) error {
+func (t *Tidal) refreshLocked(ctx context.Context) (resultErr error) {
+	t.recoveryAttempts++
+	t.lastRecoveryAttempt=time.Now()
+	defer func(){if resultErr!=nil{t.recoveryError=resultErr.Error()}else{t.lastRecoverySuccess=time.Now();t.recoveryError=""}}()
 	if t.settings.TidalRefreshToken == "" || t.settings.TidalClientSecret == "" {
 		return fmt.Errorf("Tidal refresh token and client secret are required")
 	}
@@ -501,13 +508,19 @@ type TidalStatus struct {
 	CountryCode string `json:"country_code,omitempty"`
 	UserID string `json:"user_id,omitempty"`
 	HealthLatencyMS float64 `json:"health_latency_ms,omitempty"`
+	RecoveryAttempts int `json:"recovery_attempts"`
+	LastRecoveryAttempt *time.Time `json:"last_recovery_attempt,omitempty"`
+	LastRecoverySuccess *time.Time `json:"last_recovery_success,omitempty"`
+	RecoveryError string `json:"recovery_error,omitempty"`
 }
 
 func (t *Tidal) Status() TidalStatus {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	configured:=t.settings.TidalAccessToken!=""||t.settings.TidalRefreshToken!=""
-	status:=TidalStatus{Configured:configured,Healthy:configured&&t.tokenOK!=nil&&*t.tokenOK,TokenOK:t.tokenOK,TokenError:t.tokenError,Subscription:t.subscription,CountryCode:t.settings.TidalCountryCode,UserID:t.userID,HealthLatencyMS:t.healthLatencyMS}
+	status:=TidalStatus{Configured:configured,Healthy:configured&&t.tokenOK!=nil&&*t.tokenOK,TokenOK:t.tokenOK,TokenError:t.tokenError,Subscription:t.subscription,CountryCode:t.settings.TidalCountryCode,UserID:t.userID,HealthLatencyMS:t.healthLatencyMS,RecoveryAttempts:t.recoveryAttempts,RecoveryError:t.recoveryError}
+	if !t.lastRecoveryAttempt.IsZero(){attempt:=t.lastRecoveryAttempt;status.LastRecoveryAttempt=&attempt}
+	if !t.lastRecoverySuccess.IsZero(){success:=t.lastRecoverySuccess;status.LastRecoverySuccess=&success}
 	if !t.tokenCheckedAt.IsZero(){checked:=t.tokenCheckedAt;status.TokenCheckedAt=&checked}
 	return status
 }
@@ -568,6 +581,10 @@ func (t *Tidal) Logout() error {
 	t.tokenError=""
 	t.tokenCheckedAt=time.Time{}
 	t.healthLatencyMS=0
+	t.recoveryAttempts=0
+	t.lastRecoveryAttempt=time.Time{}
+	t.lastRecoverySuccess=time.Time{}
+	t.recoveryError=""
 	return nil
 }
 
