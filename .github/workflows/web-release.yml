@@ -28,7 +28,7 @@ jobs:
       RELEASE_VERSION: ${{ inputs.version }}
       NIGHTLY: ${{ inputs.nightly }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.commit || github.sha }}
           persist-credentials: false
