@@ -23,13 +23,14 @@ type Handler struct {
 	stats *stats.TrafficStats
 	started time.Time
 	qobuz *provider.Qobuz
+	tidal *provider.Tidal
 }
 
 func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Handler {
 	if traffic == nil {
 		traffic = stats.New("")
 	}
-	h := &Handler{settings: settings, stats: traffic, started: time.Now(), qobuz: provider.NewQobuz(settings, nil)}
+	h := &Handler{settings: settings, stats: traffic, started: time.Now(), qobuz: provider.NewQobuz(settings, nil), tidal: provider.NewTidal(settings, nil)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", h.root)
 	prefix := settings.RoutePrefix()
@@ -65,10 +66,19 @@ func (h *Handler) search(w http.ResponseWriter, r *http.Request) {
 	tier := quality.Normalize(r.URL.Query().Get("quality"))
 	ctx, cancel := context.WithTimeout(r.Context(), time.Duration(h.settings.QobuzTimeoutSeconds*float64(time.Second)))
 	defer cancel()
-	tracks, err := h.qobuz.Search(ctx, query, tier, limit)
-	if err != nil {
+	qobuzTracks, qobuzErr := h.qobuz.Search(ctx, query, tier, limit)
+	tidalTracks, tidalErr := h.tidal.Search(ctx, query, tier, limit)
+	if qobuzErr != nil && tidalErr != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error":"provider_unavailable","code":"provider_unavailable","message":"No catalogue provider is currently available."})
 		return
+	}
+	tracks := make([]contract.Track, 0, len(qobuzTracks)+len(tidalTracks))
+	if strings.EqualFold(h.settings.PrimaryProvider, "tidal") {
+		tracks = append(tracks, tidalTracks...)
+		tracks = append(tracks, qobuzTracks...)
+	} else {
+		tracks = append(tracks, qobuzTracks...)
+		tracks = append(tracks, tidalTracks...)
 	}
 	writeJSON(w, http.StatusOK, contract.SearchResponse{Tracks: tracks})
 }
