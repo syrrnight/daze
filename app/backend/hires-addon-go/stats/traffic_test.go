@@ -20,5 +20,5 @@ func TestDailyBucketsPersistInPythonCompatibleShape(t *testing.T) {
  s:=New(p);s.Begin("search",true);s.End(200,time.Millisecond,true,"search")
  if err:=s.Save(true);err!=nil{t.Fatal(err)}
  r:=New(p);history:=r.DailyHistory(1);days:=history["days"].([]map[string]any)
- if days[0]["requests"]!=int64(1) { t.Fatalf("daily persistence failed: %#v",history) }
+ if days[0]["requests"]!=1 { t.Fatalf("daily persistence failed: %#v",history) }
 }
