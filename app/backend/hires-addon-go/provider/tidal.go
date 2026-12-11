@@ -228,6 +228,7 @@ func parseTidalDASHMetadata(mpd string)(directURL string,sampleRate int,codec st
 			}
 		}
 	}
+	if hasSegments&&len(baseURLs)==0{return "",0,"",false,fmt.Errorf("segmented Tidal DASH manifest has no absolute HTTPS BaseURL")}
 	if !hasSegments&&len(baseURLs)==1{directURL=baseURLs[0]}
 	return directURL,sampleRate,codec,hasSegments,nil
 }
