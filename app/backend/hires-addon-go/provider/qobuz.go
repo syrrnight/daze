@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
@@ -21,6 +22,17 @@ import (
 type Qobuz struct {
 	settings config.Settings
 	client *http.Client
+	mu sync.RWMutex
+	status QobuzStatus
+}
+
+type QobuzStatus struct {
+	Configured bool `json:"configured"`
+	Healthy bool `json:"healthy"`
+	UserID string `json:"user_id,omitempty"`
+	CheckedAt *time.Time `json:"checked_at,omitempty"`
+	LatencyMS float64 `json:"latency_ms,omitempty"`
+	LastError string `json:"last_error,omitempty"`
 }
 
 func NewQobuz(settings config.Settings, client *http.Client) *Qobuz {
@@ -86,11 +98,12 @@ func (q *Qobuz) login(ctx context.Context) (string, string, error) {
 			if next, ok := body["user_auth_token"].(string); ok && next != "" { token = next }
 			if user, ok := body["user"].(map[string]any); ok { if id := stringField(user,"id"); id != "" { userID=id } }
 			return token,userID,nil
+		} else if !q.settings.CanPasswordLogin() {
+			return "", "", fmt.Errorf("Qobuz saved account authentication failed: %w", err)
 		}
 	}
 	if !q.settings.CanPasswordLogin() {
-		if token != "" { return token,userID,nil }
-		return "","",fmt.Errorf("Qobuz credentials are not configured")
+		return "","",fmt.Errorf("Qobuz credentials are not configured or saved authentication failed")
 	}
 	password := q.settings.QobuzPasswordValue()
 	params := url.Values{"email":{q.settings.QobuzEmail}, "password":{password}, "app_id":{q.settings.QobuzAppID}}
@@ -184,4 +197,29 @@ func (q *Qobuz) Resolve(ctx context.Context, trackID, tier string) (contract.Str
 	}
 	if lastErr != nil { return contract.Stream{}, lastErr }
 	return contract.Stream{}, fmt.Errorf("Qobuz has no playable rendition for this track")
+}
+
+
+// Status returns the most recent Qobuz account health snapshot.
+func (q *Qobuz) Status() QobuzStatus {
+	q.mu.RLock()
+	defer q.mu.RUnlock()
+	status:=q.status
+	status.Configured=q.settings.QobuzConfigured()
+	if status.CheckedAt!=nil { checked:=*status.CheckedAt; status.CheckedAt=&checked }
+	return status
+}
+
+// CheckHealth validates the configured Qobuz account. Invalid saved credentials
+// automatically fall back to password login when password credentials are available.
+func (q *Qobuz) CheckHealth(ctx context.Context) QobuzStatus {
+	started:=time.Now()
+	_,userID,err:=q.login(ctx)
+	checked:=time.Now()
+	status:=QobuzStatus{Configured:q.settings.QobuzConfigured(),Healthy:err==nil,UserID:userID,CheckedAt:&checked,LatencyMS:float64(time.Since(started).Microseconds())/1000}
+	if err!=nil { status.LastError=err.Error() }
+	q.mu.Lock()
+	q.status=status
+	q.mu.Unlock()
+	return status
 }
