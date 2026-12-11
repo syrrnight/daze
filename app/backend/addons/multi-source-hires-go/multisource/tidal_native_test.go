@@ -62,3 +62,18 @@ func TestNativeTidalDoesNotTreatMultipleBaseURLsAsDirectFile(t *testing.T){
 	if err!=nil{t.Fatal(err)}
 	if stream.Manifest!="dash"||stream.ManifestData!=mpd{t.Fatalf("expected DASH manifest for multiple BaseURLs, got %#v",stream)}
 }
+
+func TestNativeTidalAtmosFirstWhenRequested(t *testing.T){
+	manifest:=base64.StdEncoding.EncodeToString([]byte(`{"urls":["https://cdn.example/atmos.eac3"],"encryptionType":"NONE","codecs":"eac3"}`))
+	var gotMode,gotQuality string
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		gotMode=r.URL.Query().Get("audioMode");gotQuality=r.URL.Query().Get("audioquality")
+		_,_=fmt.Fprintf(w,`{"manifest":%q,"manifestMimeType":"application/vnd.tidal.bts","audioQuality":"LOSSLESS","bitDepth":16,"sampleRate":48000}`,manifest)
+	}))
+	defer server.Close()
+	resolver:=&NativeTidalResolver{APIBase:server.URL,Client:server.Client(),AccessToken:"access",CountryCode:"US"}
+	stream,err:=resolver.ResolveWithMode(context.Background(),"td:123","max","auto")
+	if err!=nil{t.Fatal(err)}
+	if stream==nil||stream.Codec!="eac3"||stream.Quality==""{t.Fatalf("expected Atmos stream, got %#v",stream)}
+	if gotMode!="DOLBY_ATMOS"||gotQuality!="LOSSLESS"{t.Fatalf("unexpected Atmos request: mode=%q quality=%q",gotMode,gotQuality)}
+}
