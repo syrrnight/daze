@@ -8,8 +8,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -17,7 +15,7 @@ import (
 )
 
 func TestResolveSignsRequestAndReturnsStream(t *testing.T) {
-	var gotSignature, gotFormat, gotTrackID string
+	var gotSignature, gotFormat, gotTrackID, gotTimestamp string
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/user/login":
@@ -32,6 +30,7 @@ func TestResolveSignsRequestAndReturnsStream(t *testing.T) {
 			gotSignature = r.URL.Query().Get("request_sig")
 			gotFormat = r.URL.Query().Get("format_id")
 			gotTrackID = r.URL.Query().Get("track_id")
+			gotTimestamp = r.URL.Query().Get("request_ts")
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"url": "https://media.example.test/full.flac",
 				"format_id": 27,
@@ -65,16 +64,11 @@ func TestResolveSignsRequestAndReturnsStream(t *testing.T) {
 	if gotTrackID != "123456" || gotFormat != "27" {
 		t.Fatalf("request track/format = %q/%q", gotTrackID, gotFormat)
 	}
-	values := url.Values{"track_id": {"123456"}, "format_id": {"27"}, "intent": {"stream"}}
-	_ = values // Keep the signed fields explicit in the expected signature below.
-	// Qobuz signs the exact integer timestamp sent in request_ts.
-	// The handler records it separately through a second request is unnecessary:
-	// verify that the signature is a lowercase MD5 digest of the expected length.
-	if len(gotSignature) != md5.Size*2 || strings.ToLower(gotSignature) != gotSignature {
-		t.Fatalf("invalid request signature: %q", gotSignature)
-	}
-	if _, err := hex.DecodeString(gotSignature); err != nil {
-		t.Fatalf("signature is not hex: %v", err)
+	if gotTimestamp == "" { t.Fatal("missing request timestamp") }
+	expected := "trackgetFileUrlformat_id27intentstreamtrack_id123456" + gotTimestamp + settings.QobuzAppSecret
+	sum := md5.Sum([]byte(expected))
+	if gotSignature != hex.EncodeToString(sum[:]) {
+		t.Fatalf("signature = %q, want %q", gotSignature, hex.EncodeToString(sum[:]))
 	}
 }
 
@@ -122,9 +116,3 @@ func TestResolveRejectsPreviewAndInsecureURLs(t *testing.T) {
 	}
 }
 
-func TestQobuzFormatPlanStartsWithRequestedBestFormat(t *testing.T) {
-	plan := []int{27, 7, 6, 5}
-	if len(plan) == 0 || strconv.Itoa(plan[0]) != "27" {
-		t.Fatalf("unexpected max-quality plan: %v", plan)
-	}
-}
