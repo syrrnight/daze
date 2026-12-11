@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/syrrnight/daze/migration/multi-source-hires/multisource"
 )
@@ -70,4 +74,49 @@ func TestCrossMatchScore(t *testing.T) {
 	candidate.Artist="Beyoncé"
 	candidate.Duration=400
 	if score:=crossMatchScore(source,candidate);score!=0 { t.Fatalf("duration mismatch score = %d",score) }
+}
+
+
+func TestDashManifestEndpoint(t *testing.T){
+	const id="0123456789abcdef01234567"
+	mpd:=`<MPD><Period><BaseURL>https://cdn.example/</BaseURL><SegmentTemplate media="seg-$Number$.m4s"/></Period></MPD>`
+	handler:=(&apiHandler{dash:multisource.NewCache[string](time.Hour,4)}).routes()
+	// routes creates its own cache only when one was not supplied.
+	w:=httptest.NewRecorder()
+	handler.ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/dash/"+id+".mpd",nil))
+	if w.Code!=http.StatusNotFound{t.Fatalf("missing manifest status = %d",w.Code)}
+	// Seed the same cache instance through a handler with explicit ownership.
+	cache:=multisource.NewCache[string](time.Hour,4);cache.Set(id,mpd)
+	handler=(&apiHandler{dash:cache}).routes()
+	w=httptest.NewRecorder()
+	handler.ServeHTTP(w,httptest.NewRequest(http.MethodGet,"/dash/"+id+".mpd",nil))
+	if w.Code!=http.StatusOK||w.Body.String()!=mpd{t.Fatalf("DASH response status=%d body=%q",w.Code,w.Body.String())}
+	if got:=w.Header().Get("Content-Type");!strings.Contains(got,"application/dash+xml"){t.Fatalf("content type = %q",got)}
+}
+
+func TestStreamReturnsLocalURLForSegmentedTidalDASH(t *testing.T){
+	mpd:=`<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet><BaseURL>https://cdn.example/audio/</BaseURL><Representation codecs="flac" audioSamplingRate="96000"><SegmentTemplate initialization="init.mp4" media="seg-$Number$.m4s"/></Representation></AdaptationSet></Period></MPD>`
+	encoded:=base64.StdEncoding.EncodeToString([]byte(mpd))
+	upstream:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if !strings.Contains(r.URL.Path,"playbackinfo"){http.NotFound(w,r);return}
+		_,_=fmt.Fprintf(w,`{"manifest":%q,"manifestMimeType":"application/dash+xml","audioQuality":"HI_RES_LOSSLESS","bitDepth":24}`,encoded)
+	}))
+	defer upstream.Close()
+	client:=upstream.Client()
+	h:=(&apiHandler{
+		client:client,
+		tidal:&multisource.TidalResolver{Native:&multisource.NativeTidalResolver{APIBase:upstream.URL,AuthBase:upstream.URL,Client:client,AccessToken:"access",CountryCode:"US"}},
+		dash:multisource.NewCache[string](time.Hour,4),
+		search:func(context.Context,*http.Client,string,string)([]multisource.Track,error){return nil,nil},
+	}).routes()
+	req:=httptest.NewRequest(http.MethodGet,"https://addon.example/stream/td:123?quality=max",nil)
+	req.Header.Set("X-Forwarded-Proto","https")
+	w:=httptest.NewRecorder();h.ServeHTTP(w,req)
+	if w.Code!=http.StatusOK{t.Fatalf("stream status=%d body=%s",w.Code,w.Body.String())}
+	var stream struct{URL string `json:"url"`;Manifest string `json:"manifest"`;ManifestData string `json:"manifestData"`;SampleRate uint32 `json:"sampleRate"`}
+	if err:=json.Unmarshal(w.Body.Bytes(),&stream);err!=nil{t.Fatal(err)}
+	if stream.Manifest!="dash"||stream.ManifestData!=""||stream.SampleRate!=96000||!strings.HasPrefix(stream.URL,"https://addon.example/dash/"){t.Fatalf("unexpected DASH stream response: %#v",stream)}
+	manifestReq:=httptest.NewRequest(http.MethodGet,strings.TrimPrefix(stream.URL,"https://addon.example"),nil)
+	manifestW:=httptest.NewRecorder();h.ServeHTTP(manifestW,manifestReq)
+	if manifestW.Code!=http.StatusOK||manifestW.Body.String()!=mpd{t.Fatalf("manifest status=%d body=%q",manifestW.Code,manifestW.Body.String())}
 }
