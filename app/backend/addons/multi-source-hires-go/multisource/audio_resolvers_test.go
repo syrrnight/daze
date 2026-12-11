@@ -2,7 +2,10 @@ package multisource
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
+	"net"
+	"strings"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -35,7 +38,10 @@ func TestArcodResolverQualityFallbackAndFLACProbe(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	r:=&ArcodResolver{BaseURL:server.URL,Client:server.Client()}
+	testURL:=strings.Replace(server.URL,"127.0.0.1","audio.example",1)
+	transport:=&http.Transport{TLSClientConfig:&tls.Config{InsecureSkipVerify:true},DialContext:func(ctx context.Context,network,addr string)(net.Conn,error){return (&net.Dialer{}).DialContext(ctx,network,server.Listener.Addr().String())}}
+	client:=&http.Client{Transport:transport}
+	r:=&ArcodResolver{BaseURL:testURL,Client:client}
 	stream,err:=r.Resolve(context.Background(),"ar:42","lossless")
 	if err!=nil{t.Fatal(err)}
 	if stream==nil||stream.Provider!="Arcod"||stream.SampleRate!=96000||stream.BitDepth!=24{t.Fatalf("unexpected stream: %#v",stream)}
