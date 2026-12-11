@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -75,4 +76,51 @@ func TestTidalSearchRefreshesExpiredToken(t *testing.T) {
 	if _, err := tidal.Search(context.Background(), "test", "max", 5); err != nil { t.Fatalf("Search() error = %v", err) }
 	if !refreshed { t.Fatal("expected refresh request") }
 	if tidal.settings.TidalRefreshToken != "new-refresh" { t.Fatal("rotated refresh token was not retained") }
+}
+
+func TestTidalRetriesTransientAPIResponses(t *testing.T) {
+	var attempts atomic.Int32
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/search/tracks" { http.NotFound(w, r); return }
+		if attempts.Add(1) < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{}})
+	}))
+	defer server.Close()
+
+	settings := config.Defaults()
+	settings.TidalAPIBaseURL = server.URL
+	settings.TidalAccessToken = "access"
+	tidal := NewTidal(settings, server.Client())
+	if _, err := tidal.Search(context.Background(), "retry test", "max", 5); err != nil {
+		t.Fatalf("Search() after transient failures: %v", err)
+	}
+	if got := attempts.Load(); got != 3 {
+		t.Fatalf("request attempts = %d, want 3", got)
+	}
+}
+
+func TestTidalStopsRetryingWhenContextIsCancelled(t *testing.T) {
+	var attempts atomic.Int32
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+
+	settings := config.Defaults()
+	settings.TidalAPIBaseURL = server.URL
+	settings.TidalAccessToken = "access"
+	tidal := NewTidal(settings, server.Client())
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := tidal.Search(ctx, "cancel retry", "max", 5)
+	if err == nil {
+		t.Fatal("expected cancelled request to fail")
+	}
+	if got := attempts.Load(); got != 0 {
+		t.Fatalf("request attempts after cancellation = %d, want 0", got)
+	}
 }
