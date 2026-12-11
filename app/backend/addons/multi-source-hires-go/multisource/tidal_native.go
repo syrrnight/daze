@@ -92,7 +92,7 @@ func (r *NativeTidalResolver) ResolveWithMode(ctx context.Context,id,quality,atm
 	q:=strings.ToLower(strings.TrimSpace(quality))
 	mode:=strings.ToLower(strings.TrimSpace(atmosMode))
 	tryAtmos:=mode=="auto"||mode=="strict"||q=="atmos"||q=="dolby_atmos"||q=="dolby-atmos"||q=="spatial"
-	strictAtmos:=mode=="strict"||q=="atmos"||q=="dolby_atmos"||q=="dolby-atmos"||q=="spatial"
+	strictAtmos:=mode=="strict"
 	endpoints:=[]string{"tracks/"+trackID+"/playbackinfopostpaywall","tracks/"+trackID+"/playbackinfo"}
 	tryTier:=func(endpoint,tier,audioMode string)(*ResolvedStream,error){
 		params:=url.Values{"playbackmode":{"STREAM"},"assetpresentation":{"FULL"},"audioquality":{tier}}
