@@ -20,7 +20,7 @@ func flacProbeHeader() []byte {
 }
 
 func TestTidalResolveVerifiesFLAC(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/track/123456789012345" {
 			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
