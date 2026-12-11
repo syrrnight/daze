@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestNativeTidalPlaybackAndQualityFallback(t *testing.T){
@@ -76,4 +79,14 @@ func TestNativeTidalAtmosFirstWhenRequested(t *testing.T){
 	if err!=nil{t.Fatal(err)}
 	if stream==nil||stream.Codec!="eac3"||stream.Quality==""{t.Fatalf("expected Atmos stream, got %#v",stream)}
 	if gotMode!="DOLBY_ATMOS"||gotQuality!="LOSSLESS"{t.Fatalf("unexpected Atmos request: mode=%q quality=%q",gotMode,gotQuality)}
+}
+
+func TestNativeTidalTokenPersistenceIsPrivate(t *testing.T){
+	path:=filepath.Join(t.TempDir(),"tidal.json")
+	source:=&NativeTidalResolver{TokenFile:path,AccessToken:"access-secret",RefreshToken:"refresh-secret",ExpiresAt:time.Now().Add(time.Hour),UserID:"42",CountryCode:"GB"}
+	if err:=source.saveTokenFile();err!=nil{t.Fatal(err)}
+	info,err:=os.Stat(path);if err!=nil{t.Fatal(err)}
+	if info.Mode().Perm()&0077!=0{t.Fatalf("token file permissions are too open: %o",info.Mode().Perm())}
+	loaded:=&NativeTidalResolver{TokenFile:path};loaded.loadTokenFile()
+	if loaded.AccessToken!="access-secret"||loaded.RefreshToken!="refresh-secret"||loaded.UserID!="42"||loaded.CountryCode!="GB"{t.Fatalf("token state was not restored: %#v",loaded)}
 }
