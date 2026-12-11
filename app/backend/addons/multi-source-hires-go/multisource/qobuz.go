@@ -12,7 +12,21 @@ import (
 	"time"
 )
 
-var qobuzTrackID = regexp.MustCompile(`^\\d+$`)
+var qobuzTrackID = regexp.MustCompile(`^\d+package multisource
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+)
+
+)
 
 type QobuzResolver struct {
 	BaseURL string
