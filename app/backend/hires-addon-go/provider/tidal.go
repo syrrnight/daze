@@ -375,6 +375,6 @@ func safeTidalVerificationURL(raw, fallback string) string {
 	if raw == "" { return fallback }
 	if !strings.Contains(raw, "://") { raw = "https://" + raw }
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil { return fallback }
+	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), "link.tidal.com") { return fallback }
 	return u.String()
 }
