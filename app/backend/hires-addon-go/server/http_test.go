@@ -181,6 +181,7 @@ func TestQobuzAdminHealthAndStatusRequireAdminToken(t *testing.T) {
 	settings.QobuzUserAuthToken="valid-token"
 	settings.QobuzUserID="qobuz-user"
 	h:=NewHandler(settings,stats.New(""))
+	h.qobuz=provider.NewQobuz(settings,upstream.Client())
 	unauthorized:=httptest.NewRecorder()
 	h.ServeHTTP(unauthorized,httptest.NewRequest(http.MethodGet,"/admin/qobuz/status",nil))
 	if unauthorized.Code!=http.StatusUnauthorized { t.Fatalf("status without token = %d",unauthorized.Code) }
