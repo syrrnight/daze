@@ -75,6 +75,12 @@ func (h *Handler) StartBackground(ctx context.Context) {
 			log.Printf("Tidal automatic health check failed: %s", status.TokenError)
 		}
 	})
+	if h.settings.QobuzConfigured() {
+		interval:=time.Duration(h.settings.QobuzTokenCheckIntervalSeconds)*time.Second
+		go h.qobuz.RunHealthMonitor(ctx,interval,func(status provider.QobuzStatus){
+			if !status.Healthy { log.Printf("Qobuz automatic health check failed: %s",status.LastError) }
+		})
+	}
 }
 
 func (h *Handler) search(w http.ResponseWriter, r *http.Request) {
