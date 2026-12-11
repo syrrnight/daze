@@ -76,31 +76,67 @@ func (r *NativeTidalResolver) request(ctx context.Context,path string,params url
 }
 
 func (r *NativeTidalResolver) Resolve(ctx context.Context,id,quality string)(*ResolvedStream,error){
+	return r.ResolveWithMode(ctx,id,quality,"")
+}
+
+func (r *NativeTidalResolver) forceRefresh(ctx context.Context)error{
+	r.mu.Lock();defer r.mu.Unlock()
+	return r.refresh(ctx)
+}
+
+func (r *NativeTidalResolver) ResolveWithMode(ctx context.Context,id,quality,atmosMode string)(*ResolvedStream,error){
 	trackID:=strings.TrimPrefix(strings.TrimSpace(id),"td:")
 	if !qobuzTrackID.MatchString(trackID){return nil,fmt.Errorf("invalid Tidal track ID")}
 	if r==nil||r.Client==nil{return nil,fmt.Errorf("Tidal resolver is not configured")}
 	if err:=r.ensureToken(ctx);err!=nil{return nil,err}
-	qualities:=[]string{"HI_RES_LOSSLESS","LOSSLESS","HIGH"}
-	switch strings.ToLower(strings.TrimSpace(quality)){case "lossless":qualities=[]string{"LOSSLESS","HIGH"};case "high":qualities=[]string{"HIGH","LOW"};case "low":qualities=[]string{"LOW"}}
+	q:=strings.ToLower(strings.TrimSpace(quality))
+	mode:=strings.ToLower(strings.TrimSpace(atmosMode))
+	tryAtmos:=mode=="auto"||mode=="strict"||q=="atmos"||q=="dolby_atmos"||q=="dolby-atmos"||q=="spatial"
+	strictAtmos:=mode=="strict"||q=="atmos"||q=="dolby_atmos"||q=="dolby-atmos"||q=="spatial"
 	endpoints:=[]string{"tracks/"+trackID+"/playbackinfopostpaywall","tracks/"+trackID+"/playbackinfo"}
+	tryTier:=func(endpoint,tier,audioMode string)(*ResolvedStream,error){
+		params:=url.Values{"playbackmode":{"STREAM"},"assetpresentation":{"FULL"},"audioquality":{tier}}
+		if audioMode!=""{params.Set("audioMode",audioMode)}
+		body,status,err:=r.request(ctx,endpoint,params)
+		if err!=nil{return nil,err}
+		if status==http.StatusUnauthorized&&r.RefreshToken!=""{
+			if refreshErr:=r.forceRefresh(ctx);refreshErr==nil{body,status,err=r.request(ctx,endpoint,params);if err!=nil{return nil,err}}
+		}
+		if status==http.StatusTooManyRequests{return nil,fmt.Errorf("Tidal rate limit reached")}
+		if status==http.StatusNotFound||status==http.StatusBadRequest||status==http.StatusForbidden{return nil,fmt.Errorf("Tidal rendition %s unavailable",tier)}
+		if status<200||status>=300{return nil,fmt.Errorf("Tidal returned HTTP %d",status)}
+		return parseNativeTidalManifest(body,tier)
+	}
 	var lastErr error
+	if tryAtmos{
+		for _,endpoint:=range endpoints{
+			for _,tier:=range []string{"LOSSLESS","HIGH","LOW","HI_RES_LOSSLESS"}{
+				stream,err:=tryTier(endpoint,tier,"DOLBY_ATMOS")
+				if err==nil&&stream!=nil{
+					if stream.Codec=="eac3"||stream.Codec=="ac4"{return stream,nil}
+					lastErr=fmt.Errorf("Tidal did not return a Dolby Atmos rendition")
+					continue
+				}
+				if err!=nil{lastErr=err}
+			}
+		}
+		if strictAtmos{return nil,lastErr}
+	}
+	qualities:=[]string{"HI_RES_LOSSLESS","LOSSLESS","HIGH"}
+	switch q{
+	case "lossless":qualities=[]string{"LOSSLESS","HIGH"}
+	case "high":qualities=[]string{"HIGH","LOW"}
+	case "low":qualities=[]string{"LOW"}
+	}
 	for _,endpoint:=range endpoints{
 		for _,tier:=range qualities{
-			params:=url.Values{"playbackmode":{"STREAM"},"assetpresentation":{"FULL"},"audioquality":{tier}}
-			body,status,err:=r.request(ctx,endpoint,params)
-			if err!=nil{lastErr=err;continue}
-			if status==http.StatusUnauthorized&&r.RefreshToken!=""{
-				if err:=r.refresh(ctx);err==nil{body,status,err=r.request(ctx,endpoint,params);if err!=nil{lastErr=err;continue}}
-			}
-			if status==http.StatusNotFound||status==http.StatusBadRequest||status==http.StatusForbidden{lastErr=fmt.Errorf("Tidal rendition %s unavailable",tier);continue}
-			if status==http.StatusTooManyRequests{return nil,fmt.Errorf("Tidal rate limit reached")}
-			if status<200||status>=300{lastErr=fmt.Errorf("Tidal returned HTTP %d",status);continue}
-			stream,err:=parseNativeTidalManifest(body,tier)
+			stream,err:=tryTier(endpoint,tier,"")
 			if err==nil&&stream!=nil{return stream,nil}
-			lastErr=err
+			if err!=nil{lastErr=err}
 		}
 	}
-	if lastErr!=nil{return nil,lastErr};return nil,nil
+	if lastErr!=nil{return nil,lastErr}
+	return nil,nil
 }
 
 func parseNativeTidalManifest(body map[string]any,requested string)(*ResolvedStream,error){
