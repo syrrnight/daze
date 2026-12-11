@@ -67,14 +67,16 @@ func (r *NativeTidalResolver) refresh(ctx context.Context)error{
 	if err:=json.NewDecoder(io.LimitReader(resp.Body,1<<20)).Decode(&payload);err!=nil{return fmt.Errorf("invalid Tidal token response")}
 	if resp.StatusCode!=http.StatusOK||payload.AccessToken==""{return fmt.Errorf("Tidal token refresh rejected (HTTP %d)",resp.StatusCode)}
 	r.AccessToken=payload.AccessToken;if payload.RefreshToken!=""{r.RefreshToken=payload.RefreshToken};if payload.ExpiresIn<=0{payload.ExpiresIn=86400};r.ExpiresAt=time.Now().Add(time.Duration(payload.ExpiresIn)*time.Second)
-	_ = r.saveTokenFile()
 	return nil
 }
 
 func (r *NativeTidalResolver) ensureToken(ctx context.Context)error{
-	r.mu.Lock();defer r.mu.Unlock()
-	if r.AccessToken!=""&&(r.ExpiresAt.IsZero()||time.Until(r.ExpiresAt)>120*time.Second){return nil}
-	return r.refresh(ctx)
+	r.mu.Lock()
+	if r.AccessToken!=""&&(r.ExpiresAt.IsZero()||time.Until(r.ExpiresAt)>120*time.Second){r.mu.Unlock();return nil}
+	err:=r.refresh(ctx)
+	r.mu.Unlock()
+	if err==nil{_ = r.saveTokenFile()}
+	return err
 }
 
 func (r *NativeTidalResolver) request(ctx context.Context,path string,params url.Values)(map[string]any,int,error){
@@ -93,8 +95,11 @@ func (r *NativeTidalResolver) Resolve(ctx context.Context,id,quality string)(*Re
 }
 
 func (r *NativeTidalResolver) forceRefresh(ctx context.Context)error{
-	r.mu.Lock();defer r.mu.Unlock()
-	return r.refresh(ctx)
+	r.mu.Lock()
+	err:=r.refresh(ctx)
+	r.mu.Unlock()
+	if err==nil{_ = r.saveTokenFile()}
+	return err
 }
 
 func (r *NativeTidalResolver) ResolveWithMode(ctx context.Context,id,quality,atmosMode string)(*ResolvedStream,error){
@@ -336,9 +341,12 @@ func (r *NativeTidalResolver) loadTokenFile(){
 
 func (r *NativeTidalResolver) saveTokenFile()error{
 	if r.TokenFile==""{return nil}
+	r.mu.Lock()
+	access,refresh,expires,userID,country:=r.AccessToken,r.RefreshToken,r.ExpiresAt.Unix(),r.UserID,r.CountryCode
+	r.mu.Unlock()
 	r.tokenFileMu.Lock();defer r.tokenFileMu.Unlock()
-	if strings.TrimSpace(r.AccessToken)==""{return fmt.Errorf("no Tidal access token to persist")}
-	state:=struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresAt int64 `json:"expires_at"`;UserID string `json:"user_id,omitempty"`;CountryCode string `json:"country_code,omitempty"`}{r.AccessToken,r.RefreshToken,r.ExpiresAt.Unix(),r.UserID,r.CountryCode}
+	if strings.TrimSpace(access)==""{return fmt.Errorf("no Tidal access token to persist")}
+	state:=struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresAt int64 `json:"expires_at"`;UserID string `json:"user_id,omitempty"`;CountryCode string `json:"country_code,omitempty"`}{access,refresh,expires,userID,country}
 	data,err:=json.Marshal(state);if err!=nil{return err}
 	dir:=filepath.Dir(r.TokenFile);if err:=os.MkdirAll(dir,0700);err!=nil{return err}
 	tmp:=r.TokenFile+".tmp"
