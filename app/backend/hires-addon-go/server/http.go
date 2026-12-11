@@ -50,6 +50,9 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Hand
 	mux.HandleFunc(prefix+"/dash/", h.dashManifest)
 	mux.HandleFunc("/admin/tidal/device", h.tidalDeviceStart)
 	mux.HandleFunc("/admin/tidal/poll", h.tidalDevicePoll)
+	mux.HandleFunc("/admin/tidal/status", h.tidalStatus)
+	mux.HandleFunc("/admin/tidal/health", h.tidalHealth)
+	mux.HandleFunc("/admin/tidal/logout", h.tidalLogout)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
@@ -181,7 +184,7 @@ func (h *Handler) secure(next http.Handler) http.Handler {
 		if r.TLS != nil || (h.settings.TrustProxyHeaders && strings.EqualFold(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]), "https")) {
 			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
-		if r.Method == http.MethodPost && (r.URL.Path == "/admin/tidal/device" || r.URL.Path == "/admin/tidal/poll") {
+		if (r.Method == http.MethodPost && (r.URL.Path == "/admin/tidal/device" || r.URL.Path == "/admin/tidal/poll" || r.URL.Path == "/admin/tidal/health" || r.URL.Path == "/admin/tidal/logout")) || (r.Method == http.MethodGet && r.URL.Path == "/admin/tidal/status") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -333,4 +336,28 @@ func (h *Handler) tidalDevicePoll(w http.ResponseWriter, r *http.Request) {
 	}
 	h.deviceMu.Lock();h.tidalDeviceCode="";h.tidalDeviceExpires=time.Time{};h.deviceMu.Unlock()
 	writeJSON(w,http.StatusOK,map[string]string{"status":"connected"})
+}
+
+func (h *Handler) tidalStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method!=http.MethodGet {writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"});return}
+	if !h.authorizeAdmin(w,r){return}
+	writeJSON(w,http.StatusOK,h.tidal.Status())
+}
+
+func (h *Handler) tidalHealth(w http.ResponseWriter, r *http.Request) {
+	if r.Method!=http.MethodPost {writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"});return}
+	if !h.authorizeAdmin(w,r){return}
+	ctx,cancel:=context.WithTimeout(r.Context(),20*time.Second);defer cancel()
+	status:=h.tidal.CheckHealth(ctx)
+	code:=http.StatusOK
+	if !status.Healthy {code=http.StatusServiceUnavailable}
+	writeJSON(w,code,status)
+}
+
+func (h *Handler) tidalLogout(w http.ResponseWriter, r *http.Request) {
+	if r.Method!=http.MethodPost {writeJSON(w,http.StatusMethodNotAllowed,map[string]string{"error":"method_not_allowed"});return}
+	if !h.authorizeAdmin(w,r){return}
+	if err:=h.tidal.Logout();err!=nil {writeJSON(w,http.StatusInternalServerError,map[string]string{"error":"tidal_logout_failed"});return}
+	h.deviceMu.Lock();h.tidalDeviceCode="";h.tidalDeviceExpires=time.Time{};h.deviceMu.Unlock()
+	writeJSON(w,http.StatusOK,map[string]string{"status":"disconnected"})
 }
