@@ -3,7 +3,11 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"net/http/httptest"
+	"strings"
+
+	"github.com/syrrnight/daze/hires-addon/provider"
 	"testing"
 	"time"
 
@@ -89,4 +93,40 @@ func TestDashManifestServedFromShortLivedCache(t *testing.T) {
 	if rec.Code != http.StatusOK { t.Fatalf("status = %d", rec.Code) }
 	if rec.Header().Get("Content-Type") != "application/dash+xml" { t.Fatalf("content type = %q", rec.Header().Get("Content-Type")) }
 	if rec.Body.String() != "<MPD/>" { t.Fatalf("body = %q", rec.Body.String()) }
+}
+
+func TestTidalAdminDeviceLoginIsProtectedAndPersistsToken(t *testing.T) {
+	var polls int
+	upstream:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if err:=r.ParseForm();err!=nil{t.Fatal(err)}
+		switch r.URL.Path {
+		case "/device_authorization":
+			_ = json.NewEncoder(w).Encode(map[string]any{"deviceCode":"private-device-code","userCode":"WXYZ-1234","verificationUri":"https://link.tidal.com","expiresIn":600,"interval":2})
+		case "/token":
+			polls++
+			if polls==1 {w.WriteHeader(http.StatusBadRequest);_,_=w.Write([]byte(`{"error":"authorization_pending"}`));return}
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token":"saved-access","refresh_token":"saved-refresh","expires_in":3600})
+		default:http.NotFound(w,r)
+		}
+	}))
+	defer upstream.Close()
+	settings:=config.Defaults();settings.AdminPathSecret="admin-secret-123456";settings.TidalAuthBaseURL=upstream.URL;settings.TidalClientID="client";settings.TidalClientSecret="secret";settings.DataDir=t.TempDir()
+	h:=&Handler{settings:settings,tidal:provider.NewTidal(settings,upstream.Client()),dash:map[string]dashEntry{}}
+	handler:=h.secure(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/admin/tidal/device"{h.tidalDeviceStart(w,r)}else{h.tidalDevicePoll(w,r)}
+	}))
+	unauthorized:=httptest.NewRecorder()
+	handler.ServeHTTP(unauthorized,httptest.NewRequest(http.MethodPost,"/admin/tidal/device",nil))
+	if unauthorized.Code!=http.StatusUnauthorized{t.Fatalf("unauthorized status = %d",unauthorized.Code)}
+	start:=httptest.NewRequest(http.MethodPost,"/admin/tidal/device",nil);start.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	startRec:=httptest.NewRecorder();handler.ServeHTTP(startRec,start)
+	if startRec.Code!=http.StatusOK{t.Fatalf("device start status=%d body=%s",startRec.Code,startRec.Body.String())}
+	if strings.Contains(startRec.Body.String(),"private-device-code"){t.Fatal("device secret leaked in admin response")}
+	poll:=httptest.NewRequest(http.MethodPost,"/admin/tidal/poll",nil);poll.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	pending:=httptest.NewRecorder();handler.ServeHTTP(pending,poll)
+	if pending.Code!=http.StatusAccepted{t.Fatalf("pending status=%d",pending.Code)}
+	poll=httptest.NewRequest(http.MethodPost,"/admin/tidal/poll",nil);poll.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	connected:=httptest.NewRecorder();handler.ServeHTTP(connected,poll)
+	if connected.Code!=http.StatusOK||!strings.Contains(connected.Body.String(),"connected"){t.Fatalf("connected status=%d body=%s",connected.Code,connected.Body.String())}
+	if _,err:=os.Stat(settings.DataDir+"/tidal-token.json");err!=nil{t.Fatalf("token was not persisted: %v",err)}
 }
