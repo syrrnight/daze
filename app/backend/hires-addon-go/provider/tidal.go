@@ -477,7 +477,7 @@ func (t *Tidal) Status() TidalStatus {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	configured:=t.settings.TidalAccessToken!=""||t.settings.TidalRefreshToken!=""
-	status:=TidalStatus{Configured:configured,Healthy:configured&&(t.tokenOK==nil||*t.tokenOK),TokenOK:t.tokenOK,TokenError:t.tokenError,Subscription:t.subscription,CountryCode:t.settings.TidalCountryCode,UserID:t.userID,HealthLatencyMS:t.healthLatencyMS}
+	status:=TidalStatus{Configured:configured,Healthy:configured&&t.tokenOK!=nil&&*t.tokenOK,TokenOK:t.tokenOK,TokenError:t.tokenError,Subscription:t.subscription,CountryCode:t.settings.TidalCountryCode,UserID:t.userID,HealthLatencyMS:t.healthLatencyMS}
 	if !t.tokenCheckedAt.IsZero(){checked:=t.tokenCheckedAt;status.TokenCheckedAt=&checked}
 	return status
 }
@@ -539,4 +539,30 @@ func (t *Tidal) Logout() error {
 	t.tokenCheckedAt=time.Time{}
 	t.healthLatencyMS=0
 	return nil
+}
+
+const defaultTidalHealthInterval = 5 * time.Minute
+
+// RunHealthMonitor checks a configured Tidal account immediately and then periodically.
+// It exits when ctx is cancelled and skips checks when no account is connected.
+func (t *Tidal) RunHealthMonitor(ctx context.Context, interval time.Duration, onResult func(TidalStatus)) {
+	if interval <= 0 { interval = defaultTidalHealthInterval }
+	check := func() {
+		if !t.Status().Configured { return }
+		checkCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		status := t.CheckHealth(checkCtx)
+		cancel()
+		if onResult != nil { onResult(status) }
+	}
+	check()
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			check()
+		}
+	}
 }
