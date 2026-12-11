@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
 )
@@ -143,6 +144,7 @@ func TestQobuzHealthAndPasswordRecovery(t *testing.T) {
 		t.Fatalf("unexpected Qobuz health status: %#v",status)
 	}
 	if !passwordLogin { t.Fatal("Qobuz did not recover through password login") }
+	if q.settings.QobuzUserAuthToken!="recovered-token" { t.Fatal("recovered Qobuz token was not retained in memory") }
 	if !q.Status().Healthy { t.Fatal("health snapshot was not retained") }
 }
 
@@ -160,4 +162,24 @@ func TestQobuzHealthReportsInvalidSavedTokenWithoutPassword(t *testing.T) {
 	q:=NewQobuz(settings,server.Client())
 	status:=q.CheckHealth(context.Background())
 	if status.Healthy||status.LastError=="" { t.Fatalf("invalid account was not reported: %#v",status) }
+}
+
+
+func TestQobuzHealthMonitorChecksImmediatelyAndStops(t *testing.T) {
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		_ = json.NewEncoder(w).Encode(map[string]any{"user_auth_token":"token","user":map[string]any{"id":"monitor-user"}})
+	}))
+	defer server.Close()
+	settings:=config.Defaults();settings.QobuzBaseURL=server.URL;settings.QobuzAppSecret="app-secret";settings.QobuzUserAuthToken="token";settings.QobuzUserID="monitor-user"
+	q:=NewQobuz(settings,server.Client())
+	ctx,cancel:=context.WithCancel(context.Background())
+	result:=make(chan QobuzStatus,1)
+	go q.RunHealthMonitor(ctx,time.Hour,func(status QobuzStatus){result<-status;cancel()})
+	select {
+	case status:=<-result:
+		if !status.Healthy||status.UserID!="monitor-user" { t.Fatalf("initial Qobuz health check failed: %#v",status) }
+	case <-time.After(2*time.Second):
+		cancel()
+		t.Fatal("Qobuz health monitor did not check immediately")
+	}
 }
