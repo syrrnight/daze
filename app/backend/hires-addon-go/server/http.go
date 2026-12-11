@@ -8,11 +8,13 @@ import (
 	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
+	"github.com/syrrnight/daze/hires-addon/contract"
+	"github.com/syrrnight/daze/hires-addon/quality"
 	"github.com/syrrnight/daze/hires-addon/stats"
 )
 
-// Handler exposes operational endpoints while provider-backed addon routes are
-// being migrated. It deliberately does not advertise an incomplete manifest.
+// Handler exposes the Go addon HTTP contract and operational endpoints.
+// Search and stream remain unavailable until their provider pool is ported.
 type Handler struct {
 	settings config.Settings
 	stats *stats.TrafficStats
@@ -26,10 +28,45 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Hand
 	h := &Handler{settings: settings, stats: traffic, started: time.Now()}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", h.root)
+	prefix := settings.RoutePrefix()
+	mux.HandleFunc(prefix+"/manifest.json", h.manifest)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
 	return h.secure(mux)
+}
+
+func (h *Handler) manifest(w http.ResponseWriter, r *http.Request) {
+	options := make([]contract.QualityOption, 0, len(quality.Options))
+	for _, option := range quality.Options {
+		options = append(options, contract.QualityOption{Value: option.Value, Label: option.Label})
+	}
+	payload := contract.Manifest{
+		ID: h.settings.AddonID,
+		Name: h.settings.AddonName,
+		Version: h.settings.AddonVersion,
+		Resources: []string{"search", "stream"},
+		AllowDownloads: boolInt(h.settings.AllowDownloads),
+		CheckValidLossless: boolInt(h.settings.CheckValidLossless),
+		AveuAuth: false,
+		Settings: []contract.Setting{{
+			Key: "quality", Type: "select", Label: "Audio quality",
+			Default: "max", Options: options,
+		}},
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=600")
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(payload)
+}
+
+func boolInt(value bool) int {
+	if value { return 1 }
+	return 0
 }
 
 func (h *Handler) root(w http.ResponseWriter, r *http.Request) {
