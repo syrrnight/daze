@@ -5,6 +5,8 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
+	"crypto/subtle"
+	"path/filepath"
 	"fmt"
 	"io"
 	"net/http"
@@ -24,6 +26,10 @@ type NativeQobuzResolver struct {
 	AppSecret string
 	UserID string
 	Token string
+	Email string
+	Password string
+	PasswordMD5 string
+	TokenFile string
 	Client *http.Client
 	mu sync.Mutex
 	validatedAt time.Time
@@ -33,12 +39,18 @@ func NewNativeQobuzResolverFromEnv(client *http.Client) *NativeQobuzResolver {
 	secret:=strings.TrimSpace(os.Getenv("QOBUZ_APP_SECRET"))
 	token:=strings.TrimSpace(os.Getenv("QOBUZ_USER_AUTH_TOKEN"))
 	userID:=strings.TrimSpace(os.Getenv("QOBUZ_USER_ID"))
-	if secret==""||token==""||userID=="" { return nil }
+	email:=strings.TrimSpace(os.Getenv("QOBUZ_EMAIL"))
+	password:=os.Getenv("QOBUZ_PASSWORD")
+	passwordMD5:=strings.TrimSpace(os.Getenv("QOBUZ_PASSWORD_MD5"))
+	tokenFile:=strings.TrimSpace(os.Getenv("QOBUZ_TOKEN_FILE"))
+	if secret==""||((token==""||userID=="")&&!(email!=""&&(password!=""||passwordMD5!=""))&&tokenFile=="") { return nil }
 	if client==nil { client=&http.Client{Timeout:20*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}} }
 	base:=strings.TrimRight(strings.TrimSpace(os.Getenv("QOBUZ_BASE_URL")),"/")
 	if base=="" { base=defaultQobuzAPI }
 	appID:=strings.TrimSpace(os.Getenv("QOBUZ_APP_ID"));if appID==""{appID="312369995"}
-	return &NativeQobuzResolver{BaseURL:base,AppID:appID,AppSecret:secret,UserID:userID,Token:token,Client:client}
+	resolver:=&NativeQobuzResolver{BaseURL:base,AppID:appID,AppSecret:secret,UserID:userID,Token:token,Email:email,Password:password,PasswordMD5:passwordMD5,TokenFile:tokenFile,Client:client}
+	resolver.loadTokenFile()
+	return resolver
 }
 
 func (r *NativeQobuzResolver) request(ctx context.Context,path string,params url.Values,auth bool)(map[string]any,int,error) {
@@ -55,15 +67,64 @@ func (r *NativeQobuzResolver) request(ctx context.Context,path string,params url
 }
 
 func (r *NativeQobuzResolver) ensureToken(ctx context.Context) error {
-	r.mu.Lock();defer r.mu.Unlock()
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if time.Since(r.validatedAt)<5*time.Minute{return nil}
-	params:=url.Values{"user_id":{r.UserID},"user_auth_token":{r.Token}}
+	r.loadTokenFileLocked()
+	if r.Token!=""&&r.UserID!=""{
+		params:=url.Values{"user_id":{r.UserID},"user_auth_token":{r.Token}}
+		body,status,err:=r.request(ctx,"user/login",params,false)
+		if err==nil&&status==http.StatusOK{
+			r.applyLoginLocked(body)
+			return r.saveTokenFileLocked()
+		}
+	}
+	if r.Email==""||(r.Password==""&&r.PasswordMD5==""){
+		return fmt.Errorf("Qobuz account token was rejected and password login is not configured")
+	}
+	password:=strings.TrimSpace(r.PasswordMD5)
+	if password==""{sum:=md5.Sum([]byte(r.Password));password=hex.EncodeToString(sum[:])}
+	params:=url.Values{"email":{r.Email},"password":{password}}
 	body,status,err:=r.request(ctx,"user/login",params,false)
 	if err!=nil{return err}
-	if status!=http.StatusOK{return fmt.Errorf("Qobuz account login rejected (HTTP %d)",status)}
-	if token,ok:=body["user_auth_token"].(string);ok&&strings.TrimSpace(token)!=""{r.Token=token}
+	if status!=http.StatusOK{return fmt.Errorf("Qobuz password login rejected (HTTP %d)",status)}
+	r.applyLoginLocked(body)
+	if r.Token==""{return fmt.Errorf("Qobuz login returned no account token")}
+	return r.saveTokenFileLocked()
+}
+
+func (r *NativeQobuzResolver) applyLoginLocked(body map[string]any){
+	if token,ok:=body["user_auth_token"].(string);ok&&strings.TrimSpace(token)!=""{r.Token=strings.TrimSpace(token)}
+	if user,ok:=body["user"].(map[string]any);ok{
+		if id:=strings.TrimSpace(fmt.Sprint(user["id"]));id!=""&&id!="<nil>"{r.UserID=id}
+	}
 	r.validatedAt=time.Now()
-	return nil
+}
+
+func (r *NativeQobuzResolver) loadTokenFileLocked(){
+	if r.TokenFile==""{return}
+	info,err:=os.Stat(r.TokenFile)
+	if err!=nil||!info.Mode().IsRegular()||info.Mode().Perm()&0077!=0{return}
+	data,err:=os.ReadFile(r.TokenFile);if err!=nil||len(data)>1<<20{return}
+	var state struct{Token string `json:"user_auth_token"`;UserID string `json:"user_id"`}
+	if json.Unmarshal(data,&state)!=nil{return}
+	if r.Token==""{r.Token=strings.TrimSpace(state.Token)}
+	if r.UserID==""{r.UserID=strings.TrimSpace(state.UserID)}
+}
+
+func (r *NativeQobuzResolver) saveTokenFileLocked()error{
+	if r.TokenFile==""||r.Token==""{return nil}
+	dir:=filepath.Dir(r.TokenFile)
+	if err:=os.MkdirAll(dir,0700);err!=nil{return err}
+	data,err:=json.Marshal(struct{Token string `json:"user_auth_token"`;UserID string `json:"user_id"`;UpdatedAt int64 `json:"updated_at"`}{r.Token,r.UserID,time.Now().Unix()})
+	if err!=nil{return err}
+	file,err:=os.CreateTemp(dir,".qobuz-token-*");if err!=nil{return err}
+	tmp:=file.Name();defer os.Remove(tmp)
+	if err=file.Chmod(0600);err==nil{_,err=file.Write(data)}
+	if err==nil{err=file.Sync()}
+	closeErr:=file.Close();if err==nil{err=closeErr}
+	if err!=nil{return err}
+	return os.Rename(tmp,r.TokenFile)
 }
 
 func nativeQobuzPlan(quality string) []int {
