@@ -2,11 +2,14 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"crypto/subtle"
 	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
@@ -24,19 +27,24 @@ type Handler struct {
 	started time.Time
 	qobuz *provider.Qobuz
 	tidal *provider.Tidal
+	dashMu sync.Mutex
+	dash map[string]dashEntry
 }
+
+type dashEntry struct { content string; expires time.Time }
 
 func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Handler {
 	if traffic == nil {
 		traffic = stats.New("")
 	}
-	h := &Handler{settings: settings, stats: traffic, started: time.Now(), qobuz: provider.NewQobuz(settings, nil), tidal: provider.NewTidal(settings, nil)}
+	h := &Handler{settings: settings, stats: traffic, started: time.Now(), qobuz: provider.NewQobuz(settings, nil), tidal: provider.NewTidal(settings, nil), dash: make(map[string]dashEntry)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", h.root)
 	prefix := settings.RoutePrefix()
 	mux.HandleFunc(prefix+"/manifest.json", h.manifest)
 	mux.HandleFunc(prefix+"/search", h.search)
 	mux.HandleFunc(prefix+"/stream/", h.stream)
+	mux.HandleFunc(prefix+"/dash/", h.dashManifest)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
@@ -206,5 +214,44 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, contract.Error{Error:"stream_unavailable", Code:"stream_unavailable"})
 		return
 	}
+	if result.Manifest == "dash" && result.ManifestData != "" {
+		var idBytes [16]byte
+		if _, err := rand.Read(idBytes[:]); err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, contract.Error{Error:"manifest_unavailable", Code:"manifest_unavailable"})
+			return
+		}
+		manifestID := hex.EncodeToString(idBytes[:])
+		h.dashMu.Lock()
+		now := time.Now()
+		for key, entry := range h.dash { if now.After(entry.expires) { delete(h.dash, key) } }
+		h.dash[manifestID] = dashEntry{content: result.ManifestData, expires: now.Add(5*time.Minute)}
+		h.dashMu.Unlock()
+		result.URL = h.settings.RoutePrefix() + "/dash/" + manifestID + ".mpd"
+		result.ManifestData = ""
+	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+func (h *Handler) dashManifest(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, h.settings.RoutePrefix()+"/dash/"), ".mpd")
+	if len(id) != 32 {
+		writeJSON(w, http.StatusNotFound, contract.Error{Error:"not_found", Code:"not_found"})
+		return
+	}
+	for _, c := range id { if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+		writeJSON(w, http.StatusNotFound, contract.Error{Error:"not_found", Code:"not_found"})
+		return
+	} }
+	h.dashMu.Lock()
+	entry, ok := h.dash[id]
+	if ok && time.Now().After(entry.expires) { delete(h.dash,id); ok=false }
+	h.dashMu.Unlock()
+	if !ok {
+		writeJSON(w, http.StatusNotFound, contract.Error{Error:"not_found", Code:"not_found"})
+		return
+	}
+	w.Header().Set("Content-Type", "application/dash+xml")
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead { _, _ = w.Write([]byte(entry.content)) }
 }
