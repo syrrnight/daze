@@ -38,6 +38,9 @@ func newAPIHandler() http.Handler {
 }
 
 func (h *apiHandler) routes() http.Handler {
+	if h.metadata == nil { h.metadata = multisource.NewCache[multisource.Track](30*time.Minute,2000) }
+	if h.arcod == nil { h.arcod = multisource.NewArcodResolver(h.client) }
+	if h.monochrome == nil { h.monochrome = multisource.NewMonochromeResolver() }
 	mux := http.NewServeMux()
 	mux.HandleFunc("/",h.handle)
 	return cors(mux)
