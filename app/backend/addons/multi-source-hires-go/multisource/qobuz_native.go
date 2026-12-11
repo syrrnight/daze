@@ -81,7 +81,7 @@ func (r *NativeQobuzResolver) ensureToken(ctx context.Context) error {
 	if r.Email==""||(r.Password==""&&r.PasswordMD5==""){
 		return fmt.Errorf("Qobuz account token was rejected and password login is not configured")
 	}
-	password:=strings.TrimSpace(r.PasswordMD5)
+	password:=strings.ToLower(strings.TrimSpace(r.PasswordMD5))
 	if password==""{sum:=md5.Sum([]byte(r.Password));password=hex.EncodeToString(sum[:])}
 	params:=url.Values{"email":{r.Email},"password":{password}}
 	body,status,err:=r.request(ctx,"user/login",params,false)
