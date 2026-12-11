@@ -37,3 +37,28 @@ func TestNativeTidalRejectsNonHTTPSMediaURL(t *testing.T){
 	body:=map[string]any{"manifest":manifest,"manifestMimeType":"application/vnd.tidal.bts"}
 	if stream,err:=parseNativeTidalManifest(body,"LOSSLESS");err==nil&&stream!=nil{t.Fatalf("accepted insecure stream %#v",stream)}
 }
+
+func TestNativeTidalPreservesSegmentedDASHManifest(t *testing.T){
+	mpd:=`<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet mimeType="audio/mp4"><BaseURL>https://cdn.example/audio/</BaseURL><Representation id="1" codecs="flac" audioSamplingRate="96000"><SegmentTemplate initialization="init.mp4" media="seg-$Number$.m4s" duration="96000" timescale="96000"/></Representation></AdaptationSet></Period></MPD>`
+	encoded:=base64.StdEncoding.EncodeToString([]byte(mpd))
+	stream,err:=parseNativeTidalManifest(map[string]any{"manifest":encoded,"manifestMimeType":"application/dash+xml","audioQuality":"HI_RES_LOSSLESS","bitDepth":24}, "HI_RES_LOSSLESS")
+	if err!=nil{t.Fatal(err)}
+	if stream.Manifest!="dash"||stream.ManifestData!=mpd||stream.URL!=""{t.Fatalf("expected retained DASH manifest, got %#v",stream)}
+	if stream.Codec!="flac"||stream.SampleRate!=96000||stream.BitDepth!=24{t.Fatalf("wrong DASH metadata: %#v",stream)}
+}
+
+func TestNativeTidalUsesDirectSingleFileDASHURL(t *testing.T){
+	mpd:=`<MPD><Period><AdaptationSet><Representation codecs="flac" audioSamplingRate="96000"><BaseURL>https://cdn.example/full.flac</BaseURL></Representation></AdaptationSet></Period></MPD>`
+	encoded:=base64.StdEncoding.EncodeToString([]byte(mpd))
+	stream,err:=parseNativeTidalManifest(map[string]any{"manifest":encoded,"manifestMimeType":"application/dash+xml","audioQuality":"HI_RES_LOSSLESS"}, "HI_RES_LOSSLESS")
+	if err!=nil{t.Fatal(err)}
+	if stream.Manifest!="none"||stream.URL!="https://cdn.example/full.flac"{t.Fatalf("expected direct URL, got %#v",stream)}
+}
+
+func TestNativeTidalDoesNotTreatMultipleBaseURLsAsDirectFile(t *testing.T){
+	mpd:=`<MPD><Period><AdaptationSet><BaseURL>https://cdn.example/audio/</BaseURL><Representation codecs="flac"><BaseURL>https://cdn.example/audio/track.flac</BaseURL></Representation></AdaptationSet></Period></MPD>`
+	encoded:=base64.StdEncoding.EncodeToString([]byte(mpd))
+	stream,err:=parseNativeTidalManifest(map[string]any{"manifest":encoded,"manifestMimeType":"application/dash+xml"}, "LOSSLESS")
+	if err!=nil{t.Fatal(err)}
+	if stream.Manifest!="dash"||stream.ManifestData!=mpd{t.Fatalf("expected DASH manifest for multiple BaseURLs, got %#v",stream)}
+}
