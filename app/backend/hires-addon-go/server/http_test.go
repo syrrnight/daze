@@ -200,3 +200,25 @@ func TestQobuzAdminHealthAndStatusRequireAdminToken(t *testing.T) {
 		t.Fatalf("Qobuz status response=%d %s",rec.Code,rec.Body.String())
 	}
 }
+
+func TestQobuzAdminLogoutRequiresTokenAndClearsSavedCredentials(t *testing.T) {
+	settings := config.Defaults()
+	settings.AdminPathSecret = "admin-secret-123456"
+	settings.DataDir = t.TempDir()
+	settings.QobuzUserAuthToken = "saved-token"
+	settings.QobuzUserID = "qobuz-user"
+	q := provider.NewQobuz(settings, nil)
+	if err := os.WriteFile(settings.TokenPath(), []byte(`{"user_auth_token":"saved-token","user_id":"qobuz-user"}`), 0600); err != nil { t.Fatal(err) }
+	h := NewHandler(settings, stats.New(""))
+	h.qobuz = q
+	unauthorized := httptest.NewRecorder()
+	h.ServeHTTP(unauthorized, httptest.NewRequest(http.MethodPost, "/admin/qobuz/logout", nil))
+	if unauthorized.Code != http.StatusUnauthorized { t.Fatalf("logout without token = %d", unauthorized.Code) }
+	req := httptest.NewRequest(http.MethodPost, "/admin/qobuz/logout", nil)
+	req.Header.Set("X-Admin-Token", settings.AdminPathSecret)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "disconnected") { t.Fatalf("logout response=%d %s", rec.Code, rec.Body.String()) }
+	if q.Status().Configured { t.Fatal("Qobuz remained configured after logout") }
+	if _, err := os.Stat(settings.TokenPath()); !os.IsNotExist(err) { t.Fatalf("saved token still exists: %v", err) }
+}
