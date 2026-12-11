@@ -11,7 +11,7 @@ func TestDefaultsAndDerivedValues(t *testing.T) {
 	if s.AddonID!="app.aveu.night.hires"||s.SearchLimit!=25||s.QobuzTimeoutSeconds!=25 {t.Fatalf("unexpected defaults: %+v",s)}
 	s.AddonPathSecret="0123456789abcdef"
 	if s.RoutePrefix()!="/s/0123456789abcdef"{t.Fatal(s.RoutePrefix())}
-	s.QobuzEmail="user@example.com";s.QobuzPassword="secret"
+	s.QobuzAppSecret="app-secret";s.QobuzEmail="user@example.com";s.QobuzPassword="secret"
 	if !s.CanPasswordLogin()||!s.QobuzConfigured(){t.Fatal("expected password login configuration")}
 	if s.QobuzPasswordValue()!="5ebe2294ecd0e0f08eab7690d2a6ee69"{t.Fatal(s.QobuzPasswordValue())}
 }
