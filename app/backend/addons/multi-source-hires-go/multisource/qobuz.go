@@ -17,6 +17,7 @@ var qobuzTrackID = regexp.MustCompile(`^\d+$`)
 type QobuzResolver struct {
 	BaseURL string
 	Client  *http.Client
+	Native  *NativeQobuzResolver
 }
 
 type ResolvedStream struct {
@@ -52,11 +53,13 @@ func NewQobuzResolver(client *http.Client) *QobuzResolver {
 	if base == "" {
 		base = "https://soundfean-musics.onrender.com/a"
 	}
-	return &QobuzResolver{BaseURL: base, Client: client}
+	native := NewNativeQobuzResolverFromEnv(client)
+	return &QobuzResolver{BaseURL: base, Client: client, Native: native}
 }
 
 // Resolve fetches a Qobuz stream URL without exposing upstream error bodies.
 func (r *QobuzResolver) Resolve(ctx context.Context, id, quality string) (*ResolvedStream, error) {
+	if r != nil && r.Native != nil { return r.Native.Resolve(ctx, id, quality) }
 	trackID := strings.TrimPrefix(strings.TrimSpace(id), "qb:")
 	if !qobuzTrackID.MatchString(trackID) {
 		return nil, fmt.Errorf("invalid Qobuz track ID")
