@@ -35,6 +35,7 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Hand
 	prefix := settings.RoutePrefix()
 	mux.HandleFunc(prefix+"/manifest.json", h.manifest)
 	mux.HandleFunc(prefix+"/search", h.search)
+	mux.HandleFunc(prefix+"/stream/", h.stream)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
@@ -170,4 +171,23 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+
+// stream resolves one Qobuz track and returns its signed media URL.
+func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSpace(strings.TrimPrefix(r.URL.Path, h.settings.RoutePrefix()+"/stream/"))
+	if id == "" || strings.Contains(id, "/") {
+		writeJSON(w, http.StatusBadRequest, contract.Error{Error:"invalid_track_id", Code:"invalid_track_id"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Duration(h.settings.QobuzTimeoutSeconds*float64(time.Second)))
+	defer cancel()
+	tier := quality.Normalize(r.URL.Query().Get("quality"))
+	result, err := h.qobuz.Resolve(ctx, id, tier)
+	if err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, contract.Error{Error:"stream_unavailable", Code:"stream_unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
