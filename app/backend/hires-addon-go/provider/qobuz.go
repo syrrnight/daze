@@ -1,0 +1,126 @@
+package provider
+
+import (
+	"context"
+	"crypto/md5"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/syrrnight/daze/hires-addon/config"
+	"github.com/syrrnight/daze/hires-addon/contract"
+	"github.com/syrrnight/daze/hires-addon/quality"
+)
+
+type Qobuz struct {
+	settings config.Settings
+	client *http.Client
+}
+
+func NewQobuz(settings config.Settings, client *http.Client) *Qobuz {
+	if client == nil {
+		client = &http.Client{Timeout: time.Duration(settings.QobuzTimeoutSeconds * float64(time.Second))}
+	}
+	return &Qobuz{settings: settings, client: client}
+}
+
+func (q *Qobuz) Search(ctx context.Context, query, tier string, limit int) ([]contract.Track, error) {
+	query = strings.TrimSpace(query)
+	if query == "" { return []contract.Track{}, nil }
+	if len(query) > 200 { return nil, fmt.Errorf("search query is too long") }
+	if limit < 1 { limit = q.settings.SearchLimit }
+	if limit > 50 { limit = 50 }
+	token, userID, err := q.login(ctx)
+	if err != nil { return nil, err }
+	params := url.Values{
+		"query": {query},
+		"limit": {strconv.Itoa(limit)},
+		"app_id": {q.settings.QobuzAppID},
+	}
+	body, err := q.get(ctx, "track/search", params, token)
+	if err != nil { return nil, err }
+	tracksObject, _ := body["tracks"].(map[string]any)
+	items, _ := tracksObject["items"].([]any)
+	tracks := make([]contract.Track, 0, len(items))
+	for _, raw := range items {
+		item, ok := raw.(map[string]any); if !ok { continue }
+		id := strings.TrimSpace(fmt.Sprint(item["id"]))
+		title := strings.TrimSpace(fmt.Sprint(item["title"]))
+		if id == "" || id == "<nil>" || title == "" { continue }
+		if item["streamable"] == false { continue }
+		if version, ok := item["version"].(string); ok && strings.TrimSpace(version) != "" && !strings.Contains(strings.ToLower(title), strings.ToLower(version)) {
+			title += " (" + strings.TrimSpace(version) + ")"
+		}
+		performer, _ := item["performer"].(map[string]any)
+		artist := stringField(performer, "name")
+		album, _ := item["album"].(map[string]any)
+		if artist == "" { albumArtist, _ := album["artist"].(map[string]any); artist = stringField(albumArtist, "name") }
+		image, _ := album["image"].(map[string]any)
+		artwork := firstString(image, "large", "small", "thumbnail")
+		duration := intField(item, "duration")
+		hires := item["hires_streamable"] == true || item["hires"] == true
+		if depth := intField(item, "maximum_bit_depth"); depth > 0 && depth < 24 { hires = false }
+		format, audioQuality := quality.SearchLabels(hires, tier, false)
+		mode := "STEREO"
+		track := contract.Track{ID:id, Title:title, Artist:artist, Album:stringField(album,"title"), Format:format, AudioQuality:audioQuality, AudioModes:[]string{mode}, AudioMode:&mode}
+		if duration > 0 { seconds := float64(duration); track.Duration = &seconds }
+		if artwork != "" { track.ArtworkURL = &artwork; track.AlbumArtworkURL = &artwork }
+		if isrc, ok := item["isrc"].(string); ok && strings.TrimSpace(isrc) != "" { track.ISRC = &isrc }
+		tracks = append(tracks, track)
+	}
+	_ = userID
+	return tracks, nil
+}
+
+func (q *Qobuz) login(ctx context.Context) (string, string, error) {
+	token, userID := strings.TrimSpace(q.settings.QobuzUserAuthToken), strings.TrimSpace(q.settings.QobuzUserID)
+	if token != "" && userID != "" {
+		params := url.Values{"user_id":{userID}, "user_auth_token":{token}, "app_id":{q.settings.QobuzAppID}}
+		if body, err := q.get(ctx, "user/login", params, ""); err == nil {
+			if next, ok := body["user_auth_token"].(string); ok && next != "" { token = next }
+			if user, ok := body["user"].(map[string]any); ok { if id := stringField(user,"id"); id != "" { userID=id } }
+			return token,userID,nil
+		}
+	}
+	if !q.settings.CanPasswordLogin() {
+		if token != "" { return token,userID,nil }
+		return "","",fmt.Errorf("Qobuz credentials are not configured")
+	}
+	password := q.settings.QobuzPasswordValue()
+	params := url.Values{"email":{q.settings.QobuzEmail}, "password":{password}, "app_id":{q.settings.QobuzAppID}}
+	body, err := q.get(ctx, "user/login", params, "")
+	if err != nil { return "","",err }
+	token, _ = body["user_auth_token"].(string)
+	user, _ := body["user"].(map[string]any)
+	userID = stringField(user,"id")
+	if token == "" { return "","",fmt.Errorf("Qobuz login returned no account token") }
+	return token,userID,nil
+}
+
+func (q *Qobuz) get(ctx context.Context, path string, params url.Values, token string) (map[string]any,error) {
+	base, err := url.Parse(strings.TrimRight(q.settings.QobuzBaseURL,"/") + "/" + strings.TrimLeft(path,"/"))
+	if err != nil || base.Scheme != "https" || base.Host == "" || base.User != nil { return nil,fmt.Errorf("invalid Qobuz API URL") }
+	values := base.Query(); for key, entries := range params { for _, value := range entries { values.Add(key,value) } }; base.RawQuery=values.Encode()
+	req,err:=http.NewRequestWithContext(ctx,http.MethodGet,base.String(),nil);if err!=nil{return nil,err}
+	req.Header.Set("Accept","application/json");req.Header.Set("User-Agent",q.settings.QobuzUserAgent);req.Header.Set("X-App-Id",q.settings.QobuzAppID)
+	if token!="" { req.Header.Set("X-User-Auth-Token",token) }
+	resp,err:=q.client.Do(req);if err!=nil{return nil,fmt.Errorf("Qobuz request failed: %w",err)};defer resp.Body.Close()
+	var body map[string]any
+	if err:=json.NewDecoder(resp.Body).Decode(&body);err!=nil{return nil,fmt.Errorf("invalid Qobuz response: %w",err)}
+	if resp.StatusCode<200||resp.StatusCode>=300 { return nil,fmt.Errorf("Qobuz returned HTTP %d",resp.StatusCode) }
+	if body["status"]=="error" { return nil,fmt.Errorf("Qobuz rejected the request: %v",body["message"]) }
+	return body,nil
+}
+
+func stringField(object map[string]any,key string) string { if object==nil{return ""};value,_:=object[key].(string);return strings.TrimSpace(value) }
+func firstString(object map[string]any,keys ...string) string { for _,key:=range keys { if value:=stringField(object,key); strings.HasPrefix(value,"https://") { return value } };return "" }
+func intField(object map[string]any,key string) int { if object==nil{return 0};switch value:=object[key].(type){case float64:return int(value);case json.Number:n,_:=value.Int64();return int(n);case string:n,_:=strconv.Atoi(value);return n};return 0 }
+
+// passwordDigest is kept here for parity tests; Qobuz password login sends the MD5
+// digest, never the plaintext password.
+func passwordDigest(password string) string { sum:=md5.Sum([]byte(password));return hex.EncodeToString(sum[:]) }
