@@ -166,3 +166,36 @@ func TestTidalAdminHealthEndpointChecksProvider(t *testing.T) {
 	if rec.Code!=http.StatusOK{t.Fatalf("health status=%d body=%s",rec.Code,rec.Body.String())}
 	if !strings.Contains(rec.Body.String(),"\"healthy\":true"){t.Fatalf("health response=%s",rec.Body.String())}
 }
+
+
+func TestQobuzAdminHealthAndStatusRequireAdminToken(t *testing.T) {
+	upstream:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path!="/user/login" { http.NotFound(w,r); return }
+		_ = json.NewEncoder(w).Encode(map[string]any{"user_auth_token":"valid-token","user":map[string]any{"id":"qobuz-user"}})
+	}))
+	defer upstream.Close()
+	settings:=config.Defaults()
+	settings.AdminPathSecret="admin-secret-123456"
+	settings.QobuzBaseURL=upstream.URL
+	settings.QobuzAppSecret="app-secret"
+	settings.QobuzUserAuthToken="valid-token"
+	settings.QobuzUserID="qobuz-user"
+	h:=NewHandler(settings,stats.New(""))
+	unauthorized:=httptest.NewRecorder()
+	h.ServeHTTP(unauthorized,httptest.NewRequest(http.MethodGet,"/admin/qobuz/status",nil))
+	if unauthorized.Code!=http.StatusUnauthorized { t.Fatalf("status without token = %d",unauthorized.Code) }
+	req:=httptest.NewRequest(http.MethodPost,"/admin/qobuz/health",nil)
+	req.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	rec:=httptest.NewRecorder()
+	h.ServeHTTP(rec,req)
+	if rec.Code!=http.StatusOK||!strings.Contains(rec.Body.String(),"\"healthy\":true") {
+		t.Fatalf("Qobuz health response=%d %s",rec.Code,rec.Body.String())
+	}
+	req=httptest.NewRequest(http.MethodGet,"/admin/qobuz/status",nil)
+	req.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	rec=httptest.NewRecorder()
+	h.ServeHTTP(rec,req)
+	if rec.Code!=http.StatusOK||!strings.Contains(rec.Body.String(),"\"user_id\":\"qobuz-user\"") {
+		t.Fatalf("Qobuz status response=%d %s",rec.Code,rec.Body.String())
+	}
+}
