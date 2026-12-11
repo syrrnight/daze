@@ -128,25 +128,55 @@ func (t *Tidal) refreshLocked(ctx context.Context) error {
 
 func (t *Tidal) request(ctx context.Context, path string, params url.Values) (map[string]any, int, error) {
 	base, err := url.Parse(strings.TrimRight(t.settings.TidalAPIBaseURL, "/") + "/" + strings.TrimLeft(path, "/"))
-	if err != nil || base.Scheme != "https" || base.Host == "" || base.User != nil { return nil, 0, fmt.Errorf("invalid Tidal API URL") }
+	if err != nil || base.Scheme != "https" || base.Host == "" || base.User != nil {
+		return nil, 0, fmt.Errorf("invalid Tidal API URL")
+	}
 	values := base.Query()
 	values.Set("countryCode", t.settings.TidalCountryCode)
-	for key, entries := range params { for _, value := range entries { values.Add(key, value) } }
+	for key, entries := range params {
+		for _, value := range entries { values.Add(key, value) }
+	}
 	base.RawQuery = values.Encode()
 
 	t.mu.Lock()
 	token := t.settings.TidalAccessToken
 	t.mu.Unlock()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base.String(), nil)
-	if err != nil { return nil, 0, err }
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", "Bearer " + token)
-	resp, err := t.client.Do(req)
-	if err != nil { return nil, 0, fmt.Errorf("Tidal request failed: %w", err) }
-	defer resp.Body.Close()
-	var body map[string]any
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&body); err != nil { return nil, resp.StatusCode, fmt.Errorf("invalid Tidal response: %w", err) }
-	return body, resp.StatusCode, nil
+
+	var lastErr error
+	for attempt := 0; attempt < 3; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, base.String(), nil)
+		if err != nil { return nil, 0, err }
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Authorization", "Bearer " + token)
+		resp, err := t.client.Do(req)
+		if err != nil {
+			lastErr = fmt.Errorf("Tidal request failed: %w", err)
+		} else {
+			raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+			resp.Body.Close()
+			if readErr != nil {
+				lastErr = fmt.Errorf("read Tidal response: %w", readErr)
+			} else if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusBadGateway || resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode == http.StatusGatewayTimeout {
+				if attempt == 2 { return nil, resp.StatusCode, fmt.Errorf("Tidal temporarily unavailable (HTTP %d)", resp.StatusCode) }
+			} else {
+				var body map[string]any
+				if len(raw) == 0 { body = map[string]any{} } else if err := json.Unmarshal(raw, &body); err != nil {
+					return nil, resp.StatusCode, fmt.Errorf("invalid Tidal response: %w", err)
+				}
+				return body, resp.StatusCode, nil
+			}
+		}
+		if attempt == 2 { return nil, 0, lastErr }
+		delay := time.Duration(200*(1<<attempt)) * time.Millisecond
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() { <-timer.C }
+			return nil, 0, ctx.Err()
+		case <-timer.C:
+		}
+	}
+	return nil, 0, lastErr
 }
 
 
