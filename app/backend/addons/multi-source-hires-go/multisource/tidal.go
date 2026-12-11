@@ -5,12 +5,24 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 )
 
 type TidalResolver struct {
 	IndexURL string
 	Client *http.Client
+}
+
+func NewTidalResolver(client *http.Client) *TidalResolver {
+	if client == nil {
+		client = http.DefaultClient
+	}
+	index := strings.TrimRight(os.Getenv("TIDAL_INDEX_BASE_URL"), "/")
+	if index == "" {
+		index = "https://tracks.monochrome.st"
+	}
+	return &TidalResolver{IndexURL: index, Client: client}
 }
 
 // Resolve verifies that the Tidal index returns a directly playable FLAC stream.
