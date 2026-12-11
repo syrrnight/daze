@@ -220,7 +220,8 @@ func (q *Qobuz) CheckHealth(ctx context.Context) QobuzStatus {
 	started:=time.Now()
 	_,userID,err:=q.login(ctx)
 	checked:=time.Now()
-	status:=QobuzStatus{Configured:q.settings.QobuzConfigured(),Healthy:err==nil,UserID:userID,CheckedAt:&checked,LatencyMS:float64(time.Since(started).Microseconds())/1000}
+	q.mu.RLock(); configured:=q.settings.QobuzConfigured(); q.mu.RUnlock()
+	status:=QobuzStatus{Configured:configured,Healthy:err==nil,UserID:userID,CheckedAt:&checked,LatencyMS:float64(time.Since(started).Microseconds())/1000}
 	if err!=nil { status.LastError=err.Error() }
 	q.mu.Lock()
 	q.status=status
