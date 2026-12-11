@@ -43,7 +43,8 @@ func NewNativeQobuzResolverFromEnv(client *http.Client) *NativeQobuzResolver {
 	password:=os.Getenv("QOBUZ_PASSWORD")
 	passwordMD5:=strings.TrimSpace(os.Getenv("QOBUZ_PASSWORD_MD5"))
 	tokenFile:=strings.TrimSpace(os.Getenv("QOBUZ_TOKEN_FILE"))
-	if secret==""||((token==""||userID=="")&&!(email!=""&&(password!=""||passwordMD5!=""))&&tokenFile=="") { return nil }
+	accountsFile:=strings.TrimSpace(os.Getenv("QOBUZ_ACCOUNTS_FILE"))
+	if secret==""||((token==""||userID=="")&&!(email!=""&&(password!=""||passwordMD5!=""))&&tokenFile==""&&accountsFile=="") { return nil }
 	if client==nil { client=&http.Client{Timeout:20*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}} }
 	base:=strings.TrimRight(strings.TrimSpace(os.Getenv("QOBUZ_BASE_URL")),"/")
 	if base=="" { base=defaultQobuzAPI }
