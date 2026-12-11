@@ -41,6 +41,7 @@ type Stream struct {
 	Codec string `json:"codec"`
 	Container string `json:"container"`
 	Manifest string `json:"manifest"`
+	ManifestData string `json:"-"`
 	Encrypted bool `json:"encrypted"`
 	SampleRate *int `json:"sampleRate,omitempty"`
 	BitDepth *int `json:"bitDepth,omitempty"`
