@@ -69,3 +69,28 @@ func TestTidalHealthMonitorChecksImmediatelyAndStopsOnCancellation(t *testing.T)
 		t.Fatal("health monitor did not perform its startup check")
 	}
 }
+
+
+func TestTidalRecordsSuccessfulTokenRecovery(t *testing.T) {
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path!="/token" {http.NotFound(w,r);return}
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token":"recovered-access","refresh_token":"rotated-refresh","expires_in":3600})
+	}))
+	defer server.Close()
+	settings:=config.Defaults();settings.TidalAuthBaseURL=server.URL;settings.TidalClientID="client";settings.TidalClientSecret="secret";settings.TidalAccessToken="expired";settings.TidalRefreshToken="refresh";settings.TidalTokenExpiresAt=1
+	tidal:=NewTidal(settings,server.Client())
+	if err:=tidal.ensureToken(context.Background());err!=nil{t.Fatal(err)}
+	status:=tidal.Status()
+	if status.RecoveryAttempts!=1||status.LastRecoveryAttempt==nil||status.LastRecoverySuccess==nil||status.RecoveryError!=""{t.Fatalf("recovery status not recorded: %#v",status)}
+	if status.LastRecoverySuccess.Before(*status.LastRecoveryAttempt){t.Fatalf("recovery success predates attempt: %#v",status)}
+}
+
+func TestTidalRecordsFailedTokenRecovery(t *testing.T) {
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusUnauthorized)}))
+	defer server.Close()
+	settings:=config.Defaults();settings.TidalAuthBaseURL=server.URL;settings.TidalClientID="client";settings.TidalClientSecret="secret";settings.TidalAccessToken="expired";settings.TidalRefreshToken="refresh";settings.TidalTokenExpiresAt=1
+	tidal:=NewTidal(settings,server.Client())
+	if err:=tidal.ensureToken(context.Background());err==nil{t.Fatal("expected refresh failure")}
+	status:=tidal.Status()
+	if status.RecoveryAttempts!=1||status.LastRecoveryAttempt==nil||status.LastRecoverySuccess!=nil||status.RecoveryError==""{t.Fatalf("failed recovery status not recorded: %#v",status)}
+}
