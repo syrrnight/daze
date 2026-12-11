@@ -112,6 +112,7 @@ func (t *Tidal) refreshLocked(ctx context.Context) error {
 		AccessToken string `json:"access_token"`
 		RefreshToken string `json:"refresh_token"`
 		ExpiresIn int64 `json:"expires_in"`
+		User struct { UserID string `json:"userId"`; CountryCode string `json:"countryCode"` } `json:"user"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&payload); err != nil { return fmt.Errorf("invalid Tidal token response: %w", err) }
 	if resp.StatusCode != http.StatusOK || payload.AccessToken == "" { return fmt.Errorf("Tidal token refresh rejected (HTTP %d)", resp.StatusCode) }
@@ -119,7 +120,9 @@ func (t *Tidal) refreshLocked(ctx context.Context) error {
 	if payload.RefreshToken != "" { t.settings.TidalRefreshToken = payload.RefreshToken }
 	if payload.ExpiresIn <= 0 { payload.ExpiresIn = 86400 }
 	t.settings.TidalTokenExpiresAt = time.Now().Unix() + payload.ExpiresIn
-	if err := t.writeSavedToken(savedTidalToken{AccessToken:t.settings.TidalAccessToken, RefreshToken:t.settings.TidalRefreshToken, ExpiresAt:t.settings.TidalTokenExpiresAt}); err != nil { return fmt.Errorf("persist refreshed Tidal token: %w", err) }
+	if payload.User.UserID!="" { t.userID=payload.User.UserID }
+	if payload.User.CountryCode!="" { t.settings.TidalCountryCode=strings.ToUpper(payload.User.CountryCode) }
+	if err := t.writeSavedToken(savedTidalToken{AccessToken:t.settings.TidalAccessToken, RefreshToken:t.settings.TidalRefreshToken, ExpiresAt:t.settings.TidalTokenExpiresAt, UserID:t.userID, CountryCode:t.settings.TidalCountryCode}); err != nil { return fmt.Errorf("persist refreshed Tidal token: %w", err) }
 	return nil
 }
 
@@ -311,6 +314,7 @@ type TidalDeviceToken struct {
 	TokenType string `json:"token_type"`
 	ExpiresIn int64 `json:"expires_in"`
 	UserID string `json:"user_id"`
+	User struct { UserID string `json:"userId"`; CountryCode string `json:"countryCode"` } `json:"user"`
 }
 
 // StartDeviceLogin begins Tidal's OAuth device authorization flow.
@@ -395,6 +399,7 @@ type savedTidalToken struct {
 	RefreshToken string `json:"refresh_token"`
 	ExpiresAt int64 `json:"expires_at"`
 	UserID string `json:"user_id,omitempty"`
+	CountryCode string `json:"country_code,omitempty"`
 }
 
 func (t *Tidal) tokenFilePath() string {
@@ -411,6 +416,7 @@ func (t *Tidal) loadSavedToken() {
 	t.settings.TidalRefreshToken = saved.RefreshToken
 	t.settings.TidalTokenExpiresAt = saved.ExpiresAt
 	t.userID = saved.UserID
+	if saved.CountryCode!="" { t.settings.TidalCountryCode=saved.CountryCode }
 }
 
 // SaveDeviceToken persists OAuth credentials with owner-only filesystem permissions.
@@ -421,13 +427,15 @@ func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
 	if token.ExpiresIn <= 0 || token.ExpiresIn > 365*24*60*60 { return fmt.Errorf("invalid Tidal token lifetime") }
 	if strings.TrimSpace(t.settings.DataDir) == "" { return fmt.Errorf("Tidal token storage directory is not configured") }
 	expiresAt := time.Now().Add(time.Duration(token.ExpiresIn)*time.Second).Unix()
-	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:token.UserID}
+	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:token.UserID, CountryCode:token.User.CountryCode}
 	if err := t.writeSavedToken(saved); err != nil { return err }
 	t.mu.Lock()
 	t.settings.TidalAccessToken = token.AccessToken
 	t.settings.TidalRefreshToken = token.RefreshToken
 	t.settings.TidalTokenExpiresAt = expiresAt
 	t.userID = token.UserID
+	if t.userID=="" { t.userID=token.User.UserID }
+	if token.User.CountryCode!="" { t.settings.TidalCountryCode=strings.ToUpper(token.User.CountryCode) }
 	t.mu.Unlock()
 	return nil
 }
