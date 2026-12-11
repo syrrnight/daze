@@ -1,15 +1,18 @@
 package server
 
 import (
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
 	"github.com/syrrnight/daze/hires-addon/contract"
 	"github.com/syrrnight/daze/hires-addon/quality"
+	"github.com/syrrnight/daze/hires-addon/provider"
 	"github.com/syrrnight/daze/hires-addon/stats"
 )
 
@@ -19,21 +22,54 @@ type Handler struct {
 	settings config.Settings
 	stats *stats.TrafficStats
 	started time.Time
+	qobuz *provider.Qobuz
 }
 
 func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Handler {
 	if traffic == nil {
 		traffic = stats.New("")
 	}
-	h := &Handler{settings: settings, stats: traffic, started: time.Now()}
+	h := &Handler{settings: settings, stats: traffic, started: time.Now(), qobuz: provider.NewQobuz(settings, nil)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", h.root)
 	prefix := settings.RoutePrefix()
 	mux.HandleFunc(prefix+"/manifest.json", h.manifest)
+	mux.HandleFunc(prefix+"/search", h.search)
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
 	return h.secure(mux)
+}
+
+func (h *Handler) search(w http.ResponseWriter, r *http.Request) {
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if r.Method == http.MethodHead {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	if query == "" {
+		writeJSON(w, http.StatusOK, contract.SearchResponse{Tracks: []contract.Track{}})
+		return
+	}
+	if len(query) > 200 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid_query","code":"invalid_query","message":"Search queries are limited to 200 characters."})
+		return
+	}
+	limit := h.settings.SearchLimit
+	if raw := strings.TrimSpace(r.URL.Query().Get("limit")); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil { limit = parsed }
+	}
+	if limit < 1 { limit = 1 }; if limit > 50 { limit = 50 }
+	tier := quality.Normalize(r.URL.Query().Get("quality"))
+	ctx, cancel := context.WithTimeout(r.Context(), time.Duration(h.settings.QobuzTimeoutSeconds*float64(time.Second)))
+	defer cancel()
+	tracks, err := h.qobuz.Search(ctx, query, tier, limit)
+	if err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error":"provider_unavailable","code":"provider_unavailable","message":"No catalogue provider is currently available."})
+		return
+	}
+	writeJSON(w, http.StatusOK, contract.SearchResponse{Tracks: tracks})
 }
 
 func (h *Handler) manifest(w http.ResponseWriter, r *http.Request) {
