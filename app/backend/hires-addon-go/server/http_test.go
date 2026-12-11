@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
 	"github.com/syrrnight/daze/hires-addon/stats"
@@ -77,4 +78,15 @@ func TestManifestContractAndHead(t *testing.T) {
 	h.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/manifest.json", nil))
 	if head.Code != http.StatusOK { t.Fatalf("manifest HEAD status = %d", head.Code) }
 	if head.Body.Len() != 0 { t.Fatalf("manifest HEAD returned %d body bytes", head.Body.Len()) }
+}
+
+func TestDashManifestServedFromShortLivedCache(t *testing.T) {
+	settings := config.Defaults()
+	h := &Handler{settings: settings, dash: map[string]dashEntry{"0123456789abcdef0123456789abcdef": {content: "<MPD/>", expires: time.Now().Add(time.Minute)}}}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, settings.RoutePrefix()+"/dash/0123456789abcdef0123456789abcdef.mpd", nil)
+	h.dashManifest(rec, req)
+	if rec.Code != http.StatusOK { t.Fatalf("status = %d", rec.Code) }
+	if rec.Header().Get("Content-Type") != "application/dash+xml" { t.Fatalf("content type = %q", rec.Header().Get("Content-Type")) }
+	if rec.Body.String() != "<MPD/>" { t.Fatalf("body = %q", rec.Body.String()) }
 }
