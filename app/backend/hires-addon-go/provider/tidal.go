@@ -38,7 +38,7 @@ func NewTidal(settings config.Settings, client *http.Client) *Tidal {
 	if client == nil {
 		client = &http.Client{Timeout: time.Duration(settings.QobuzTimeoutSeconds * float64(time.Second))}
 	}
-	t := &Tidal{settings: settings, client: client, userID: strings.TrimSpace(settings.TidalUserID)}
+	t := &Tidal{settings: settings, client: client, userID: ""}
 	t.loadSavedToken()
 	return t
 }
@@ -410,6 +410,7 @@ func (t *Tidal) loadSavedToken() {
 	t.settings.TidalAccessToken = saved.AccessToken
 	t.settings.TidalRefreshToken = saved.RefreshToken
 	t.settings.TidalTokenExpiresAt = saved.ExpiresAt
+	t.userID = saved.UserID
 }
 
 // SaveDeviceToken persists OAuth credentials with owner-only filesystem permissions.
@@ -426,6 +427,7 @@ func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
 	t.settings.TidalAccessToken = token.AccessToken
 	t.settings.TidalRefreshToken = token.RefreshToken
 	t.settings.TidalTokenExpiresAt = expiresAt
+	t.userID = token.UserID
 	t.mu.Unlock()
 	return nil
 }
