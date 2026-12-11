@@ -4,14 +4,8 @@ import { pathToFileURL } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import * as P from "./party.ts";
 import { invitePage } from "./invite.ts";
+import { ALLOWED_ORIGINS } from "./origins.ts";
 
-const allowedOrigins = new Set([
-  "https://daze.icu",
-  "https://web.daze.icu",
-  "https://daze.pages.dev",
-  "https://canvas.daze.icu",
-  "http://localhost:5173",
-]);
 const socketProtocol = "daze.v1";
 const socketTokenPrefix = "daze.token.";
 const noParty = P.fail(404, "no_such_party", "No party with that code.");
@@ -30,7 +24,7 @@ function isFail(value: unknown): value is P.Fail {
 
 function json(res: ServerResponse, status: number, body: unknown, origin: string | undefined) {
   const headers: Record<string, string> = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-  if (origin && allowedOrigins.has(origin)) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
     headers["access-control-allow-origin"] = origin;
     headers.vary = "Origin";
   }
@@ -140,7 +134,7 @@ export function createRenderServer(): { server: Server; close: () => Promise<voi
     const route = `${req.method} ${url.pathname}`;
 
     if (req.method === "OPTIONS") {
-      if (origin && !allowedOrigins.has(origin)) return res.writeHead(403).end("origin not allowed");
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return res.writeHead(403).end("origin not allowed");
       res.writeHead(204, origin ? {
         "access-control-allow-origin": origin,
         vary: "Origin",
@@ -149,7 +143,7 @@ export function createRenderServer(): { server: Server; close: () => Promise<voi
       } : {}).end();
       return;
     }
-    if (origin && !allowedOrigins.has(origin)) return res.writeHead(403).end("origin not allowed");
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return res.writeHead(403).end("origin not allowed");
     if (route === "GET /") return json(res, 200, { service: "daze-listen-together", website: "https://daze.icu", serverMs: Date.now() }, origin);
     if (route === "GET /healthz") return json(res, 200, { ok: true, serverMs: Date.now() }, origin);
     if (route === "GET /api/time") return json(res, 200, { serverMs: Date.now() }, origin);
@@ -253,7 +247,7 @@ export function createRenderServer(): { server: Server; close: () => Promise<voi
       socket.write("HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\n\r\n");
       return socket.destroy();
     }
-    if (origin && !allowedOrigins.has(origin)) {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
       socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       return socket.destroy();
     }

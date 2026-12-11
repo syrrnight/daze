@@ -3,6 +3,7 @@ import * as P from "./party.ts";
 import { handleCanvasUpload } from "./canvas-route.ts";
 import { countReleaseDownloads } from "./downloads.ts";
 import { invitePage } from "./invite.ts";
+import { ALLOWED_ORIGINS } from "./origins.ts";
 
 export interface Env {
   PARTIES: DurableObjectNamespace<Party>;
@@ -15,7 +16,6 @@ export interface Env {
   CANVAS_GITHUB_TOKEN?: string;
 }
 
-export const ALLOWED_ORIGINS = new Set(["https://daze.icu", "https://web.daze.icu", "https://daze.pages.dev", "https://canvas.daze.icu", "http://localhost:5173"]);
 const SOCKET_PROTOCOL = "daze.v1";
 const SOCKET_TOKEN_PREFIX = "daze.token.";
 const PRESENCE_INTERVAL_SEC = 300;

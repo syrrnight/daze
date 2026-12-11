@@ -13,11 +13,20 @@ export function isMp4(bytes: Uint8Array): boolean {
   return bytes.length > 12 && String.fromCharCode(...bytes.subarray(4, 8)) === "ftyp";
 }
 
-export function samePasscode(given: string, expected: string): boolean {
-  const a = new TextEncoder().encode(given), b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
-  return b.length > 0 && diff === 0;
+export async function samePasscode(given: string, expected: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const givenBytes = encoder.encode(given);
+  const expectedBytes = encoder.encode(expected);
+  if (expectedBytes.length === 0 || givenBytes.length > 1024 || expectedBytes.length > 1024) return false;
+
+  const digest = async (bytes: Uint8Array) => new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const [a, b] = await Promise.all([digest(givenBytes), digest(expectedBytes)]);
+  const subtle = crypto.subtle as SubtleCrypto & { timingSafeEqual?: (a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView) => boolean };
+  if (subtle.timingSafeEqual) return subtle.timingSafeEqual(a, b);
+
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
 }
 
 export function canvasKey(title: string, artist: string): string {

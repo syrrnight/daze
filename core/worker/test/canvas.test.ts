@@ -37,10 +37,11 @@ test("only real MP4 data passes", () => {
   assert.equal(isMp4(new TextEncoder().encode("<html>not a video</html>")), false);
 });
 
-test("maintainer passcodes must match exactly; an unset code never matches", () => {
-  assert.equal(samePasscode("open sesame", "open sesame"), true);
-  assert.equal(samePasscode("open sesam", "open sesame"), false);
-  assert.equal(samePasscode("", ""), false);
+test("maintainer passcodes must match exactly; an unset code never matches", async () => {
+  assert.equal(await samePasscode("open sesame", "open sesame"), true);
+  assert.equal(await samePasscode("open sesam", "open sesame"), false);
+  assert.equal(await samePasscode("", ""), false);
+  assert.equal(await samePasscode("x".repeat(1025), "open sesame"), false);
 });
 
 test("canvas keys normalize title and topic artist names", () => {
