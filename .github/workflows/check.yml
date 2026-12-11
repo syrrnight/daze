@@ -10,6 +10,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  multi-source-hires-go:
+    name: Multi-source Hi-Res Go addon
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/backend/addons/multi-source-hires-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/backend/addons/multi-source-hires-go/go.mod
+      - name: Test Go implementation
+        run: go test -race ./...
+      - name: Vet Go implementation
+        run: go vet ./...
+
+  hires-addon-go:
+    name: Self-hosted Hi-Res Go addon
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/backend/hires-addon-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/backend/hires-addon-go/go.mod
+      - name: Test Go implementation
+        run: go test -race ./...
+      - name: Vet Go implementation
+        run: go vet ./...
+
   android:
     name: Android mobile, TV, and shared Kotlin
     runs-on: ubuntu-24.04
@@ -24,9 +56,9 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Test mobile, TV, and shared modules
-        run: ./gradlew :app:testDevDebugUnitTest :tv:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
+        run: bash ./gradlew :app:testDevDebugUnitTest :tv:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
       - name: Build mobile and TV APKs
-        run: ./gradlew :app:assembleDevDebug :tv:assembleDevDebug
+        run: bash ./gradlew :app:assembleDevDebug :tv:assembleDevDebug
       - uses: actions/upload-artifact@v4
         with:
           name: daze-dev-debug
