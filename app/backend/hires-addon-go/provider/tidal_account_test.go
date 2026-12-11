@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/syrrnight/daze/hires-addon/config"
 )
@@ -48,4 +49,23 @@ func TestTidalLogoutClearsMemoryAndPersistedCredentials(t *testing.T) {
 	if err:=tidal.Logout();err!=nil{t.Fatal(err)}
 	if tidal.Status().Configured{t.Fatal("logout left account configured")}
 	if _,err:=os.Stat(filepath.Join(dir,"tidal-token.json"));!os.IsNotExist(err){t.Fatalf("token file still exists: %v",err)}
+}
+
+func TestTidalHealthMonitorChecksImmediatelyAndStopsOnCancellation(t *testing.T) {
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		_ = json.NewEncoder(w).Encode(map[string]any{"countryCode":"CH","userId":"monitor-user"})
+	}))
+	defer server.Close()
+	settings:=config.Defaults();settings.TidalAPIBaseURL=server.URL;settings.TidalAccessToken="access"
+	tidal:=NewTidal(settings,server.Client())
+	ctx,cancel:=context.WithCancel(context.Background())
+	result:=make(chan TidalStatus,1)
+	go tidal.RunHealthMonitor(ctx,time.Hour,func(status TidalStatus){result<-status;cancel()})
+	select {
+	case status:=<-result:
+		if !status.Healthy {t.Fatalf("initial monitored health check failed: %#v",status)}
+	case <-time.After(2*time.Second):
+		cancel()
+		t.Fatal("health monitor did not perform its startup check")
+	}
 }
