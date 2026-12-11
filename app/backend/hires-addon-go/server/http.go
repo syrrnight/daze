@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"crypto/subtle"
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -32,11 +33,12 @@ type Handler struct {
 	deviceMu sync.Mutex
 	tidalDeviceCode string
 	tidalDeviceExpires time.Time
+	handler http.Handler
 }
 
 type dashEntry struct { content string; expires time.Time }
 
-func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Handler {
+func NewHandler(settings config.Settings, traffic *stats.TrafficStats) *Handler {
 	if traffic == nil {
 		traffic = stats.New("")
 	}
@@ -56,7 +58,21 @@ func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Hand
 	mux.HandleFunc("/healthz", h.health)
 	mux.HandleFunc("/readyz", h.ready)
 	mux.HandleFunc("/stats", h.privateStats)
-	return h.secure(mux)
+	h.handler = h.secure(mux)
+	return h
+}
+
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.handler.ServeHTTP(w, r)
+}
+
+// StartBackground runs provider health checks until the server context is cancelled.
+func (h *Handler) StartBackground(ctx context.Context) {
+	go h.tidal.RunHealthMonitor(ctx, 5*time.Minute, func(status provider.TidalStatus) {
+		if !status.Healthy {
+			log.Printf("Tidal automatic health check failed: %s", status.TokenError)
+		}
+	})
 }
 
 func (h *Handler) search(w http.ResponseWriter, r *http.Request) {
