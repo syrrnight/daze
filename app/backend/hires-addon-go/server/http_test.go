@@ -151,3 +151,18 @@ func TestTidalAdminStatusAndLogoutRequireAdminToken(t *testing.T) {
 	if logoutRec.Code!=http.StatusOK||!strings.Contains(logoutRec.Body.String(),"disconnected"){t.Fatalf("logout response=%d %s",logoutRec.Code,logoutRec.Body.String())}
 	if tidal.Status().Configured{t.Fatal("logout did not clear provider state")}
 }
+
+func TestTidalAdminHealthEndpointChecksProvider(t *testing.T) {
+	upstream:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		_ = json.NewEncoder(w).Encode(map[string]any{"countryCode":"CH","userId":"tidal-user"})
+	}))
+	defer upstream.Close()
+	settings:=config.Defaults();settings.AdminPathSecret="admin-secret-123456";settings.TidalAPIBaseURL=upstream.URL;settings.TidalAccessToken="valid-access"
+	h:=&Handler{settings:settings,tidal:provider.NewTidal(settings,upstream.Client()),dash:map[string]dashEntry{}}
+	mux:=http.NewServeMux();mux.HandleFunc("/admin/tidal/health",h.tidalHealth)
+	handler:=h.secure(mux)
+	req:=httptest.NewRequest(http.MethodPost,"/admin/tidal/health",nil);req.Header.Set("X-Admin-Token",settings.AdminPathSecret)
+	rec:=httptest.NewRecorder();handler.ServeHTTP(rec,req)
+	if rec.Code!=http.StatusOK{t.Fatalf("health status=%d body=%s",rec.Code,rec.Body.String())}
+	if !strings.Contains(rec.Body.String(),"\"healthy\":true"){t.Fatalf("health response=%s",rec.Body.String())}
+}
