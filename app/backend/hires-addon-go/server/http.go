@@ -45,23 +45,21 @@ func (h *Handler) root(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
-	ready := h.settings.QobuzConfigured()
+	configured := h.settings.QobuzConfigured()
 	status := "degraded"
-	if ready { status = "ok" }
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status": status,
 		"addon": h.settings.AddonName,
 		"version": h.settings.AddonVersion,
 		"uptime_seconds": int64(time.Since(h.started).Seconds()),
-		"provider_configured": ready,
+		"provider_configured": configured,
+		"provider_online": false,
 	})
 }
 
 func (h *Handler) ready(w http.ResponseWriter, r *http.Request) {
-	ready := h.settings.QobuzConfigured()
-	code := http.StatusServiceUnavailable
-	if ready { code = http.StatusOK }
-	writeJSON(w, code, map[string]any{"ready":ready, "provider_configured":ready})
+	configured := h.settings.QobuzConfigured()
+	writeJSON(w, http.StatusServiceUnavailable, map[string]any{"ready":false, "provider_configured":configured, "provider_online":false})
 }
 
 func (h *Handler) privateStats(w http.ResponseWriter, r *http.Request) {
