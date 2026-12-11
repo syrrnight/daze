@@ -81,9 +81,10 @@ func (r *NativeTidalResolver) ensureToken(ctx context.Context)error{
 
 func (r *NativeTidalResolver) request(ctx context.Context,path string,params url.Values)(map[string]any,int,error){
 	base,err:=url.Parse(strings.TrimRight(r.APIBase,"/")+"/"+strings.TrimLeft(path,"/"));if err!=nil||base.Scheme!="https"||base.Host==""{return nil,0,fmt.Errorf("invalid Tidal API URL")}
-	q:=base.Query();q.Set("countryCode",r.CountryCode);for k,vs:=range params{for _,v:=range vs{q.Add(k,v)}};base.RawQuery=q.Encode()
+	r.mu.Lock();accessToken,countryCode:=r.AccessToken,r.CountryCode;r.mu.Unlock()
+	q:=base.Query();q.Set("countryCode",countryCode);for k,vs:=range params{for _,v:=range vs{q.Add(k,v)}};base.RawQuery=q.Encode()
 	req,err:=http.NewRequestWithContext(ctx,http.MethodGet,base.String(),nil);if err!=nil{return nil,0,err}
-	req.Header.Set("Accept","application/json");req.Header.Set("Authorization","Bearer "+r.AccessToken)
+	req.Header.Set("Accept","application/json");req.Header.Set("Authorization","Bearer "+accessToken)
 	resp,err:=r.Client.Do(req);if err!=nil{return nil,0,fmt.Errorf("Tidal request failed: %w",err)};defer resp.Body.Close()
 	var body map[string]any
 	if err:=json.NewDecoder(io.LimitReader(resp.Body,2<<20)).Decode(&body);err!=nil{return nil,resp.StatusCode,fmt.Errorf("invalid Tidal response")}
@@ -117,7 +118,7 @@ func (r *NativeTidalResolver) ResolveWithMode(ctx context.Context,id,quality,atm
 		if audioMode!=""{params.Set("audioMode",audioMode)}
 		body,status,err:=r.request(ctx,endpoint,params)
 		if err!=nil{return nil,err}
-		if status==http.StatusUnauthorized&&r.RefreshToken!=""{
+		if status==http.StatusUnauthorized{
 			if refreshErr:=r.forceRefresh(ctx);refreshErr==nil{body,status,err=r.request(ctx,endpoint,params);if err!=nil{return nil,err}}
 		}
 		if status==http.StatusTooManyRequests{return nil,fmt.Errorf("Tidal rate limit reached")}
