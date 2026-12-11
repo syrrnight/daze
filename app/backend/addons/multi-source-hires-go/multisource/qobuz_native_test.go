@@ -121,3 +121,35 @@ func TestNativeQobuzRefreshesRejectedTokenWithPassword(t *testing.T){
 	if _,err:=resolver.Resolve(context.Background(),"qb:42","lossless");err!=nil{t.Fatal(err)}
 	if logins!=2||resolver.Token!="replacement"{t.Fatalf("expected token rejection then password fallback; got logins=%d token=%q",logins,resolver.Token)}
 }
+
+func TestNativeQobuzAccountPoolFallsBackToNextAccount(t *testing.T){
+	poolPath:=filepath.Join(t.TempDir(),"accounts.json")
+	pool:=`{"qobuz_accounts":[{"id":"backup","user_id":"2","user_auth_token":"backup-token"}]}`
+	if err:=os.WriteFile(poolPath,[]byte(pool),0600);err!=nil{t.Fatal(err)}
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		switch r.URL.Path{
+		case "/user/login":
+			if r.URL.Query().Get("user_id")=="1"{http.Error(w,"expired",http.StatusUnauthorized);return}
+			if r.URL.Query().Get("user_id")!="2"{t.Errorf("unexpected account selected: %s",r.URL.Query().Get("user_id"))}
+			_,_=w.Write([]byte(`{"user_auth_token":"backup-token"}`))
+		case "/track/getFileUrl":
+			if r.Header.Get("X-User-Auth-Token")!="backup-token"{t.Errorf("backup token not used")}
+			_,_=w.Write([]byte(`{"url":"https://cdn.example/backup.flac","format_id":6}`))
+		default:http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	primary:=&NativeQobuzResolver{BaseURL:server.URL,AppID:"app",AppSecret:"secret",UserID:"1",Token:"expired",Client:server.Client()}
+	primary.Fallback=loadNativeQobuzAccounts(poolPath,primary)
+	stream,err:=primary.Resolve(context.Background(),"qb:42","lossless")
+	if err!=nil{t.Fatal(err)}
+	if stream==nil||stream.URL!="https://cdn.example/backup.flac"{t.Fatalf("expected backup account stream, got %#v",stream)}
+	if len(primary.Fallback)!=1{t.Fatalf("expected one loaded fallback account, got %d",len(primary.Fallback))}
+}
+
+func TestNativeQobuzAccountPoolRejectsPublicFile(t *testing.T){
+	poolPath:=filepath.Join(t.TempDir(),"accounts.json")
+	if err:=os.WriteFile(poolPath,[]byte(`{"qobuz_accounts":[{"id":"backup","user_id":"2","user_auth_token":"secret"}]}`),0644);err!=nil{t.Fatal(err)}
+	primary:=&NativeQobuzResolver{AppSecret:"secret"}
+	if accounts:=loadNativeQobuzAccounts(poolPath,primary);len(accounts)!=0{t.Fatal("loaded account secrets from a public file")}
+}
