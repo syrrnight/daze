@@ -60,3 +60,14 @@ func TestMonochromeSearchMapping(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if len(tracks)!=1 || tracks[0].ID!="mc:123" || tracks[0].Duration!=210 { t.Fatalf("unexpected mapping: %#v",tracks) }
 }
+
+func TestCrossMatchScore(t *testing.T) {
+	source:=multisource.Track{Title:"Beyoncé - Halo (feat. Jay-Z)",Artist:"Beyoncé",Duration:261}
+	candidate:=multisource.Track{Title:"Beyoncé - Halo (feat. Jay-Z)",Artist:"Beyoncé",Duration:263}
+	if score:=crossMatchScore(source,candidate);score!=100 { t.Fatalf("score = %d, want 100",score) }
+	candidate.Artist="Different Artist"
+	if score:=crossMatchScore(source,candidate);score!=0 { t.Fatalf("artist mismatch score = %d",score) }
+	candidate.Artist="Beyoncé"
+	candidate.Duration=400
+	if score:=crossMatchScore(source,candidate);score!=0 { t.Fatalf("duration mismatch score = %d",score) }
+}
