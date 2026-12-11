@@ -3,6 +3,8 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"encoding/base64"
+	"encoding/xml"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -131,6 +133,64 @@ func (t *Tidal) request(ctx context.Context, path string, params url.Values) (ma
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil { return nil, resp.StatusCode, fmt.Errorf("invalid Tidal response: %w", err) }
 	return body, resp.StatusCode, nil
 }
+
+
+var tidalQualityPlans = map[string][]string{"max":{"HI_RES_LOSSLESS","LOSSLESS","HIGH"},"lossless":{"LOSSLESS","HIGH"},"high":{"HIGH"},"low":{"LOW"}}
+
+func (t *Tidal) Resolve(ctx context.Context, trackID, tier, audioMode string) (contract.Stream, error) {
+	id:=strings.TrimSpace(strings.TrimPrefix(trackID,"tidal:"))
+	if id=="" || strings.ContainsAny(id,"/?#") { return contract.Stream{},fmt.Errorf("invalid Tidal track ID") }
+	if err:=t.ensureToken(ctx); err!=nil { return contract.Stream{},err }
+	plan:=tidalQualityPlans[quality.Normalize(tier)]; if len(plan)==0 { plan=tidalQualityPlans["max"] }
+	atmos:=strings.EqualFold(audioMode,"DOLBY_ATMOS") || strings.Contains(strings.ToLower(tier),"atmos") || strings.EqualFold(tier,"spatial")
+	endpoints:=[]string{"tracks/"+url.PathEscape(id)+"/playbackinfopostpaywall","tracks/"+url.PathEscape(id)+"/playbackinfo"}
+	var last error
+	if atmos { for _,ep:=range endpoints { for _,q:=range []string{"LOSSLESS","HIGH","LOW","HI_RES_LOSSLESS"} { out,err:=t.playback(ctx,ep,q,true); if err==nil{return out,nil};last=err } } }
+	for _,ep:=range endpoints { for _,q:=range plan { out,err:=t.playback(ctx,ep,q,false);if err==nil{return out,nil};last=err } }
+	if last==nil {last=fmt.Errorf("Tidal did not return a playable stream")};return contract.Stream{},last
+}
+
+func (t *Tidal) playback(ctx context.Context, endpoint, requested string, atmos bool) (contract.Stream,error) {
+	params:=url.Values{"playbackmode":{"STREAM"},"assetpresentation":{"FULL"},"audioquality":{requested}}
+	if atmos {params.Set("audioMode","DOLBY_ATMOS")}
+	body,status,err:=t.request(ctx,endpoint,params);if err!=nil{return contract.Stream{},err}
+	if status==http.StatusUnauthorized {if err=t.refresh(ctx);err!=nil{return contract.Stream{},err};body,status,err=t.request(ctx,endpoint,params);if err!=nil{return contract.Stream{},err}}
+	if status<200||status>=300{return contract.Stream{},fmt.Errorf("Tidal playback returned HTTP %d",status)}
+	encoded:=strings.TrimSpace(fmt.Sprint(body["manifest"]));if encoded==""||encoded=="<nil>"{return contract.Stream{},fmt.Errorf("Tidal returned an empty playback manifest")}
+	raw,err:=base64.StdEncoding.DecodeString(encoded);if err!=nil{raw,err=base64.RawStdEncoding.DecodeString(encoded)};if err!=nil{return contract.Stream{},fmt.Errorf("invalid Tidal playback manifest: %w",err)}
+	mime:=strings.ToLower(stringField(body,"manifestMimeType"));aq:=strings.ToUpper(stringField(body,"audioQuality"));if aq==""{aq=requested}
+	mode:=strings.ToUpper(stringField(body,"audioMode"));isAtmos:=atmos||mode=="DOLBY_ATMOS"
+	depth,rate:=positiveInt(body["bitDepth"]),positiveInt(body["sampleRate"])
+	streamURL,codec,container:="","","";var bitrate *int
+	if strings.Contains(mime,"vnd.tidal.bts") {
+		var bts struct{EncryptionType string `json:"encryptionType"`;URLs []string `json:"urls"`;Codecs string `json:"codecs"`;Bitrate int `json:"bitrate"`}
+		if err:=json.Unmarshal(raw,&bts);err!=nil{return contract.Stream{},err}
+		if bts.EncryptionType!=""&&!strings.EqualFold(bts.EncryptionType,"NONE"){return contract.Stream{},fmt.Errorf("Tidal returned an encrypted stream")}
+		if len(bts.URLs)==0{return contract.Stream{},fmt.Errorf("Tidal manifest has no stream URL")};streamURL=bts.URLs[0]
+		c:=strings.ToLower(bts.Codecs)
+		switch {case strings.Contains(c,"eac3")||strings.Contains(c,"ec-3")||strings.Contains(c,"ec3"):codec,container,isAtmos="eac3","m4a",true;if rate==nil{rate=intPointer(48000)};if depth==nil{depth=intPointer(16)};v:=bts.Bitrate;if v<=0{v=768000};bitrate=&v
+		case strings.Contains(c,"ac-4")||strings.Contains(c,"ac4"):codec,container,isAtmos="ac4","m4a",true;if rate==nil{rate=intPointer(48000)};if depth==nil{depth=intPointer(16)};v:=bts.Bitrate;if v<=0{v=448000};bitrate=&v
+		case strings.Contains(c,"flac"):codec,container="flac","flac"
+		default:codec,container="aac","m4a";if rate==nil{rate=intPointer(44100)};if depth==nil{depth=intPointer(16)};v:=bts.Bitrate;if v<=0{v=320000};bitrate=&v}
+	} else if strings.Contains(mime,"dash+xml")||strings.HasPrefix(strings.TrimSpace(string(raw)),"<") {
+		var mpd struct{Period struct{Sets []struct{Codecs string `xml:"codecs,attr"`;Base []string `xml:"BaseURL"`;Reps []struct{Codecs string `xml:"codecs,attr"`;Base []string `xml:"BaseURL"`} `xml:"Representation"`} `xml:"AdaptationSet"`} `xml:"Period"`}
+		if err:=xml.Unmarshal(raw,&mpd);err!=nil{return contract.Stream{},err};c:=""
+		for _,set:=range mpd.Period.Sets {for _,rep:=range set.Reps{if len(rep.Base)>0{streamURL=strings.TrimSpace(rep.Base[0])};if rep.Codecs!=""{c=rep.Codecs};if streamURL!=""{break}};if streamURL==""&&len(set.Base)>0{streamURL=strings.TrimSpace(set.Base[0])};if c==""{c=set.Codecs};if streamURL!=""{break}}
+		if streamURL==""{return contract.Stream{},fmt.Errorf("Tidal DASH manifest needs segmented manifest delivery, not yet supported")}
+		c=strings.ToLower(c);switch{case strings.Contains(c,"eac3")||strings.Contains(c,"ec-3"):codec,container,isAtmos="eac3","m4a",true;if rate==nil{rate=intPointer(48000)};if depth==nil{depth=intPointer(16)};bitrate=intPointer(768000)
+		case strings.Contains(c,"ac-4")||strings.Contains(c,"ac4"):codec,container,isAtmos="ac4","m4a",true;if rate==nil{rate=intPointer(48000)};if depth==nil{depth=intPointer(16)};bitrate=intPointer(448000)
+		case strings.Contains(c,"flac")||c=="":codec,container="flac","flac"
+		default:codec,container="aac","m4a";if rate==nil{rate=intPointer(44100)};if depth==nil{depth=intPointer(16)};bitrate=intPointer(320000)}
+	} else {return contract.Stream{},fmt.Errorf("unsupported Tidal manifest type %q",mime)}
+	u,err:=url.Parse(streamURL);if err!=nil||u.Scheme!="https"||u.Host==""||u.User!=nil{return contract.Stream{},fmt.Errorf("Tidal returned an unsafe stream URL")}
+	if codec=="flac"{if depth==nil{if strings.Contains(aq,"HI_RES"){depth=intPointer(24)}else{depth=intPointer(16)}};if rate==nil{rate=intPointer(44100)}}
+	label:=tidalStreamLabel(codec,depth,rate,aq,isAtmos);if mode==""&&isAtmos{mode="DOLBY_ATMOS"}
+	return contract.Stream{URL:streamURL,Format:codec,Quality:label,Codec:codec,Container:container,Encrypted:false,SampleRate:rate,BitDepth:depth,Bitrate:bitrate,IsAtmos:isAtmos,AudioMode:optionalString(mode)},nil
+}
+func positiveInt(v any)*int{switch n:=v.(type){case float64:if n>0{x:=int(n);return &x};case int:if n>0{x:=n;return &x}};return nil}
+func intPointer(n int)*int{return &n}
+func optionalString(s string)*string{if s==""{return nil};return &s}
+func tidalStreamLabel(codec string,depth,rate *int,aq string,atmos bool)string{if atmos{label:="Dolby Atmos";if codec=="eac3"{label+=" (E-AC-3 JOC)"};if codec=="ac4"{label+=" (AC-4)"};if rate!=nil{label+=fmt.Sprintf(" · %g kHz",float64(*rate)/1000)};return label};if codec!="flac"{return "AAC 320 kbps"};prefix:="Lossless";if(depth!=nil&&*depth>=24)||(rate!=nil&&*rate>48000)||strings.Contains(aq,"HI_RES"){prefix="Hi-Res"};if depth!=nil&&rate!=nil{return fmt.Sprintf("%s · %d-bit / %g kHz",prefix,*depth,float64(*rate)/1000)};return prefix}
 
 func mapTidalTrack(item map[string]any, tier string) (contract.Track, bool) {
 	id := strings.TrimSpace(fmt.Sprint(item["id"]))
