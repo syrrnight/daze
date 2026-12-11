@@ -20,31 +20,13 @@ import {
   type PartyTrack,
 } from './models';
 
-/**
- * Listen Together, the client half (ListenTogether.kt): membership, the
- * socket, the clock, and the controls any member may send. It doesn't touch
- * the player. What it publishes is [partyPositionMs], where this device ought
- * to be right now; partySync.ts binds that to the player.
- *
- * Nothing acts on "play now". The server holds a position and the server time
- * it was true at; [clock] measures this device's offset; the playhead is
- * arithmetic. Sequence numbers drop stale states, the server re-states the
- * truth every few seconds, and the socket loop assumes the socket will die.
- *
- * Unlike the phone, a reload doesn't end the party: the code and token are
- * kept for the tab's session (sessionStorage), and the reconnect lands inside
- * the server's 45 s grace, so a refresh is invisible to everyone else.
- */
-
-/** Empty only in a dev build run without VITE_PARTY_SERVER_URL; parties then need a custom server. */
 export const DEFAULT_SERVER = sanitizeServerUrl(config.partyServerUrl) ?? '';
-const BACKUP_SERVER = sanitizeServerUrl(config.partyBackupServerUrl);
+export const RENDER_FALLBACK_SERVER = sanitizeServerUrl(config.partyFallbackUrl) ?? '';
 export const MAX_UPCOMING = 25;
 const PING_INTERVAL_MS = 15_000;
 const REPORT_INTERVAL_MS = 10_000;
 const KICK_BLOCK_MS = 24 * 60 * 60 * 1000;
 const ACTIVITY_LIMIT = 100;
-/** Failed connects in a row before asking the server whether the membership still exists. */
 const CHECK_AFTER_FAILURES = 3;
 const UNREACHABLE = 'Couldn’t reach the party server.';
 
@@ -57,16 +39,12 @@ export interface PartyState {
   maxMembers: number;
   hostOnlyControl: boolean;
   playback: PartyPlayback;
-  /** Held apart from [playback] because it arrives apart; replaced only when it changed. */
   queue: PartyQueue;
   connection: Connection;
-  /** False until the first round trip; the playhead is a guess until then. */
   clockSynced: boolean;
   roundTripMs: number;
   error: string | null;
-  /** The last 100 actions this session. */
   activity: PartyActivity[];
-  /** A resume this device accepted but may not perform yet (partySync owns it). */
   awaitingStart: boolean;
 }
 
@@ -88,7 +66,6 @@ const IDLE: PartyState = {
 
 export const useParty = create<PartyState>()(() => IDLE);
 
-/** True for a listener in a party whose host has taken control of it. */
 export function controlsLocked(state: PartyState = useParty.getState()): boolean {
   return !!state.code && state.hostOnlyControl && state.you?.isHost !== true;
 }
@@ -103,10 +80,8 @@ export class PartyError extends Error {
   }
 }
 
-// ---- Settings: the server, a nickname -------------------------------------------------
-
-const SETTINGS_KEY = 'aveu:party';
-const SESSION_KEY = 'aveu:party-session';
+const SETTINGS_KEY = 'daze:party';
+const SESSION_KEY = 'daze:party-session';
 
 interface Settings {
   customServer: string;
@@ -125,22 +100,25 @@ export function savePartySettings(change: Partial<Settings>): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...partySettings(), ...change }));
 }
 
-/** The server parties are made on: the custom one if set, else aveu's. */
 export function idleServer(): string {
   return sanitizeServerUrl(partySettings().customServer) ?? DEFAULT_SERVER;
 }
 
-// ---- Membership --------------------------------------------------------------------
+export function partyServerCandidates(primaryServer = idleServer()): string[] {
+  return [...new Set([primaryServer, DEFAULT_SERVER, RENDER_FALLBACK_SERVER]
+    .map((server) => sanitizeServerUrl(server))
+    .filter((server): server is string => Boolean(server)))];
+}
 
 let token: string | null = null;
 let server: string | null = null;
 export const clock = new ServerClock();
 
 function deviceId(): string {
-  let id = localStorage.getItem('aveu:deviceId');
+  let id = localStorage.getItem('daze:deviceId');
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem('aveu:deviceId', id);
+    localStorage.setItem('daze:deviceId', id);
   }
   return id;
 }
@@ -150,11 +128,6 @@ async function sha256(value: string): Promise<string> {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/**
- * Who this device jams as: the YouTube Music account it's signed in with
- * (the phone requires a signed-in account too). The id is a hash of
- * the login and channel, never either of them.
- */
 async function identity(): Promise<Omit<JoinRequest, 'maxMembers' | 'autoplayEnabled'>> {
   const auth = ytAuthSnapshot();
   const active = auth.signedIn ? auth.active : null;
@@ -177,20 +150,10 @@ async function errorOf(response: Response): Promise<PartyError> {
   );
 }
 
-function serversFor(explicit?: string | null): string[] {
-  const preferred = sanitizeServerUrl(explicit) ?? sanitizeServerUrl(partySettings().customServer);
-  if (preferred) return [preferred];
-  return [...new Set([DEFAULT_SERVER, BACKUP_SERVER].filter((base): base is string => !!base))];
-}
-
-async function request<T>(base: string, path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(base + path, {
-      signal: AbortSignal.timeout(base === BACKUP_SERVER ? 65_000 : 8_000),
-      ...init,
-      headers: { 'Content-Type': 'application/json', ...init.headers },
-    });
+    response = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json', ...init.headers } });
   } catch {
     throw new PartyError('unreachable', UNREACHABLE);
   }
@@ -198,24 +161,29 @@ async function request<T>(base: string, path: string, init: RequestInit = {}): P
   return (await response.json()) as T;
 }
 
-async function useAvailableServer<T>(
+function mayRetryOnServer(error: unknown, allowMissing: boolean): boolean {
+  if (!(error instanceof PartyError)) return false;
+  return error.status === undefined || error.status >= 500 || (allowMissing && error.status === 404);
+}
+
+export async function requestWithFallback<T>(
   servers: string[],
-  attempt: (base: string) => Promise<T>,
-  tryNextOnNotFound = false,
-): Promise<{ base: string; value: T }> {
-  let failure = new PartyError('unreachable', UNREACHABLE);
-  let notFound: PartyError | undefined;
-  for (const base of servers) {
+  path: string,
+  init: RequestInit,
+  allowMissing = false,
+): Promise<{ server: string; value: T }> {
+  let lastError: unknown;
+  for (let index = 0; index < servers.length; index++) {
+    const server = servers[index];
+    if (!server) continue;
     try {
-      return { base, value: await attempt(base) };
+      return { server, value: await request<T>(`${server}${path}`, init) };
     } catch (error) {
-      if (!(error instanceof PartyError)) throw error;
-      if (tryNextOnNotFound && error.status === 404) notFound = error;
-      else if (error.code !== 'unreachable' && (error.status ?? 0) < 500) throw error;
-      failure = error;
+      lastError = error;
+      if (index === servers.length - 1 || !mayRetryOnServer(error, allowMissing)) throw error;
     }
   }
-  throw notFound ?? failure;
+  throw lastError ?? new PartyError('unreachable', UNREACHABLE);
 }
 
 function adoptMembership(base: string, membership: PartyMembership): string {
@@ -243,16 +211,9 @@ function adoptMembership(base: string, membership: PartyMembership): string {
 export async function createParty(options: { maxMembers?: number; autoplayEnabled: boolean }): Promise<string> {
   if (useParty.getState().code) await leaveParty();
   try {
-    const member = await identity();
-    // Check availability before creating a room. A lost response could hide a successful creation.
-    const { base } = await useAvailableServer(
-      serversFor(),
-      (candidate) => request(candidate, '/healthz'),
-      true,
-    );
-    const membership = await request<PartyMembership>(base, '/api/parties', {
+    const { server: base, value: membership } = await requestWithFallback<PartyMembership>(partyServerCandidates(), '/api/parties', {
       method: 'POST',
-      body: JSON.stringify({ ...member, maxMembers: options.maxMembers ?? 5, autoplayEnabled: options.autoplayEnabled }),
+      body: JSON.stringify({ ...(await identity()), maxMembers: options.maxMembers ?? 5, autoplayEnabled: options.autoplayEnabled }),
     });
     return adoptMembership(base, membership);
   } catch (error) {
@@ -261,25 +222,20 @@ export async function createParty(options: { maxMembers?: number; autoplayEnable
   }
 }
 
-/**
- * Joins [code], on [serverUrl] when an invite named one. Target first, as
- * switchPartyWithRecovery does: the party this device is already in is only
- * given up once the new one has said yes.
- */
 export async function joinParty(rawCode: string, serverUrl?: string | null): Promise<string> {
   const code = cleanCode(rawCode);
   if (!code) throw new PartyError('bad_code', `A party code is ${CODE_LENGTH} letters or digits.`);
   refuseIfRecentlyKicked(code);
-  const candidates = serversFor(serverUrl);
+  const candidates = serverUrl
+    ? [sanitizeServerUrl(serverUrl) ?? idleServer()]
+    : partyServerCandidates();
   const current = useParty.getState();
-  if (current.code === code && server && candidates.includes(server)) return code;
+  if (current.code === code && server === candidates[0]) return code;
   try {
-    const body = JSON.stringify(await identity());
-    const { base, value: membership } = await useAvailableServer(
-      candidates,
-      (candidate) => request<PartyMembership>(candidate, `/api/parties/${code}/join`, { method: 'POST', body }),
-      true,
-    );
+    const { server: base, value: membership } = await requestWithFallback<PartyMembership>(candidates, `/api/parties/${code}/join`, {
+      method: 'POST',
+      body: JSON.stringify(await identity()),
+    }, true);
     const previous = current.code && token && server ? { code: current.code, token, server } : null;
     disconnect();
     if (previous) void releaseSlot(previous.server, previous.code, previous.token);
@@ -294,15 +250,12 @@ export async function previewParty(rawCode: string, serverUrl?: string | null): 
   const code = cleanCode(rawCode);
   if (!code) throw new PartyError('bad_code', `A party code is ${CODE_LENGTH} letters or digits.`);
   refuseIfRecentlyKicked(code);
+  const candidates = serverUrl
+    ? [sanitizeServerUrl(serverUrl) ?? idleServer()]
+    : partyServerCandidates();
   try {
-    const { value } = await useAvailableServer(
-      serversFor(serverUrl),
-      (candidate) => request<PartyPreview>(candidate, `/api/parties/${code}/preview`),
-      true,
-    );
-    return value;
+    return (await requestWithFallback<PartyPreview>(candidates, `/api/parties/${code}/preview`, {}, true)).value;
   } catch (error) {
-    // A server that predates /preview answers its router's plain-text 404: still joinable.
     if (error instanceof PartyError && error.code === 'http_404') {
       return { code, hostName: '', memberCount: 0, maxMembers: 5, isFull: false, members: [] };
     }
@@ -329,7 +282,6 @@ export async function leaveParty(): Promise<void> {
   if (code && held && base) await releaseSlot(base, code, held);
 }
 
-/** Picks a party back up after a reload, inside the server's grace period. */
 export function resumeSession(): void {
   if (useParty.getState().code) return;
   try {
@@ -348,9 +300,7 @@ export function partyServer(): string | null {
   return server;
 }
 
-// ---- Recent kicks (a door that stays shut on this device for a day) ------------------------
-
-const KICKS_KEY = 'aveu:party-kicked';
+const KICKS_KEY = 'daze:party-kicked';
 
 function recentKicks(): Record<string, number> {
   try {
@@ -368,8 +318,6 @@ function recordKick(code: string): void {
 function refuseIfRecentlyKicked(code: string): void {
   if (recentKicks()[code]) throw new PartyError('kicked', 'You were removed from this party. You can rejoin tomorrow.');
 }
-
-// ---- Controls (any member, unless the host has taken control) -------------------------------
 
 let socket: WebSocket | null = null;
 
@@ -401,13 +349,6 @@ export const party = {
   setHostOnlyControl: (enabled: boolean) => control('setHostOnlyControl', { enabled }),
 };
 
-// ---- The playhead ------------------------------------------------------------------
-
-/**
- * Where this device should be in the current track, right now, in ms; null
- * without a track. Before the first pong it's the server's own reading at send
- * time: a starting point, not a thing to seek to (wait for clockSynced).
- */
 export function partyPositionMs(): number | null {
   const { playback } = useParty.getState();
   const track = playback.track;
@@ -419,15 +360,12 @@ export function partyPositionMs(): number | null {
   return track.durationMs ? Math.min(position, track.durationMs) : position;
 }
 
-/** How far ahead the party's next resume is scheduled (the play lead), or 0 if it's under way. */
 export function msUntilStart(): number {
   const { playback } = useParty.getState();
   if (!playback.isPlaying) return 0;
   const serverNow = clock.serverNowMs();
   return serverNow === null ? 0 : Math.max(0, playback.anchorMs - serverNow);
 }
-
-// ---- The socket ----------------------------------------------------------------------
 
 let loopId = 0;
 let timers: ReturnType<typeof setTimeout>[] = [];
@@ -445,7 +383,6 @@ function disconnect(): void {
   if (s && s.readyState <= WebSocket.OPEN) s.close(1000, 'left');
 }
 
-/** Connect, pump frames until the socket goes, back off with jitter, go round again. */
 function connect(): void {
   disconnect();
   const id = ++loopId;
@@ -456,7 +393,7 @@ function connect(): void {
     const { code } = useParty.getState();
     if (id !== loopId || !code || !token || !server) return;
     useParty.setState({ connection: 'connecting' });
-    const ws = new WebSocket(`${server.replace(/^http/, 'ws')}/ws/parties/${code}`, ['aveu.v1', `aveu.token.${token}`]);
+    const ws = new WebSocket(`${server.replace(/^http/, 'ws')}/ws/parties/${code}`, ['daze.v1', `daze.token.${token}`]);
     socket = ws;
     let opened = false;
     ws.onopen = () => {
@@ -465,7 +402,6 @@ function connect(): void {
       failures = 0;
       backoff = 1000;
       useParty.setState({ connection: 'live', error: null });
-      // A burst on arrival makes the first seconds accurate, then a trickle keeps up with drift.
       for (let i = 0; i < 4; i++) timers.push(setTimeout(ping, i * 300));
       timers.push(setInterval(ping, PING_INTERVAL_MS) as unknown as ReturnType<typeof setTimeout>);
       timers.push(setInterval(report, REPORT_INTERVAL_MS) as unknown as ReturnType<typeof setTimeout>);
@@ -491,11 +427,6 @@ function connect(): void {
   open();
 }
 
-/**
- * A browser can't read why a handshake failed, so after a few failed opens
- * the server is asked whether this membership still exists. A party the
- * server has forgotten (a restart, a sweep) is left rather than redialled forever.
- */
 async function checkMembership(): Promise<void> {
   const { code } = useParty.getState();
   if (!code || !token || !server) return;
@@ -507,7 +438,6 @@ async function checkMembership(): Promise<void> {
       useParty.setState({ error: why.status === 404 ? 'That party has ended.' : why.message });
     }
   } catch {
-    // Unreachable: keep trying.
   }
 }
 
@@ -545,7 +475,6 @@ function onFrame(text: string): void {
         maxMembers: party.maxMembers,
         hostOnlyControl: party.hostOnlyControl,
         playback: party.playback,
-        // The one message that always carries the queue: a new arrival has no other way to learn it.
         queue: party.queue,
         connection: 'live',
         error: null,
@@ -562,10 +491,8 @@ function onFrame(text: string): void {
     }
     case 'state': {
       const playback = playbackOf(frame.playback as never);
-      // Older than what's applied: two controllers pressing at once settle instead of fighting.
       if (playback.seq < state.playback.seq) return;
       useParty.setState({ playback });
-      // A missed queue frame is healed on the next heartbeat rather than lived with.
       if (playback.queueSeq !== useParty.getState().queue.seq) send({ type: 'syncQueue' });
       break;
     }
@@ -578,9 +505,7 @@ function onFrame(text: string): void {
     case 'members': {
       const members = ((frame.members as unknown[]) ?? []).map((m) => memberOf(m as never));
       const maxMembers = typeof frame.maxMembers === 'number' ? frame.maxMembers : state.maxMembers;
-      // Absent on an older server: keep what's held, so an upgrade doesn't silently unlock a party.
       const hostOnlyControl = typeof frame.hostOnlyControl === 'boolean' ? frame.hostOnlyControl : state.hostOnlyControl;
-      // The only place a promotion is announced.
       const you = (state.you && members.find((m) => m.memberId === state.you!.memberId)) ?? state.you;
       useParty.setState({ members, maxMembers, hostOnlyControl, you });
       break;
@@ -595,7 +520,6 @@ function onFrame(text: string): void {
     case 'error': {
       const reason = String(frame.error ?? '');
       useParty.setState({ error: typeof frame.message === 'string' ? frame.message : reason });
-      // Terminal: the party no longer knows this device.
       if (reason === 'bad_token' || reason === 'no_such_party') void leaveParty();
       break;
     }

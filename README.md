@@ -1,94 +1,59 @@
-<div align="center">
+<p align="center"><img src="core/brand/mark/audio_signal_black_on_white.svg" width="112" height="112" alt="daze"></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="core/brand/icons/aveu-mark-white.svg">
-  <img src="core/brand/icons/aveu-mark-black.svg" alt="aveu" width="144">
-</picture>
+<h1 align="center">daze</h1>
+<p align="center">Your music, across your screens.<br>Maintained by night.</p>
 
-# aveu
+<p align="center"><a href="https://daze.icu">Website</a> · <a href="https://web.daze.icu">Web player</a> · <a href="https://canvas.daze.icu">Community canvas</a></p>
 
-### A music player built around YouTube Music
+## Project status
 
-Android · Android TV · Windows · macOS · Linux · Web
-
-[![Latest stable release](https://img.shields.io/github/v/release/syrrnight/aveu?style=for-the-badge&label=stable&labelColor=0d1117)](https://github.com/syrrnight/aveu/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/syrrnight/aveu/total?style=for-the-badge&labelColor=0d1117)](https://github.com/syrrnight/aveu/releases)
-[![GPL v3](https://img.shields.io/badge/license-GPL--3.0-30363d?style=for-the-badge&labelColor=0d1117)](LICENSE)
-[![Listening now](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Faveu.syrrnight.workers.dev%2Fapi%2Flisteners&query=%24.listeners&style=for-the-badge&label=listening%20now&labelColor=0d1117)](https://aveu.syrrnight.workers.dev/api/listeners)
-
-[**Download**](#download) · [**Features**](#features) · [**Build from source**](#build-from-source) · [**Contribute**](#contributing) · [**Website**](https://aveu-syrrnight.syrrnight.workers.dev/)
-
-<img src="core/brand/banners/website-social-card.png" alt="aveu across Android, Android TV, desktop, and web" width="960">
-
-</div>
-
----
+Version **2.0.0, build 1** is in local development and is not a verified release. This repository contains the Kotlin Android clients and shared modules, the web player and browser extensions, and the service code used by daze.
 
 ## Features
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
+- Music discovery, search, radio, playlists and a local library.
+- Downloads, synced lyrics, motion artwork and Replay listening summaries.
+- Listen Together with shared playback and queues.
+- Device audio settings, equalizer and output controls where supported.
+- Custom sources and offline downloads on Android and TV, with provider support where available in the web player.
+- A web player with companion extensions for Chromium browsers and Firefox.
 
-### Discovery and library
+Source availability, account requirements and audio quality depend on the selected provider. Adding a source does not grant access to its content.
 
-- **Explore and Radio** with new releases, moods, genres, and stations.
-- **Library and Replay** for liked songs, playlists, followed artists, and listening highlights.
-- **Local Only** keeps library edits on the device while streaming stays available. **Offline Only** switches to music already on the device.
-- **Hide AI-generated music** in supported catalog views using disclosure labels and known artist credits.
+## Local builds
 
-    </td>
-    <td width="50%" valign="top">
+Android needs an installed Android SDK and a compatible JDK. Set `ANDROID_HOME` or `sdk.dir` in `local.properties`, then run from the repository root:
 
-### Playback and sharing
+```powershell
+.\gradlew.bat :app:assembleProdDebug :tv:assembleProdDebug --offline
+```
 
-- **Synced lyrics and playback controls** with a choice of lyrics providers and audio settings.
-- **Listen Together** with synchronized playback, room links, and QR sharing.
-- **Android TV** with a layout built for the remote.
-- **Desktop integrations** including Discord Rich Presence, Last.fm, playlist transfer, and a mini player.
+The web workspace uses Node.js and pnpm. From `app/web`, run `pnpm install --offline`, then `pnpm build` or `pnpm typecheck`. Offline commands require dependencies to have been cached previously.
 
-    </td>
-  </tr>
-</table>
+The Listen Together Worker uses Node.js. From `core/worker`, run `npm test`. The self-hosted add-ons include Go services; run `go test ./...` from an add-on's directory.
 
-Guest streaming depends on YouTube’s availability for the connection. Features vary by platform. The **Listening now** badge refreshes periodically and counts players that have enabled **Share listening status**.
+## Repository
 
----
+| Path | Purpose |
+| --- | --- |
+| `app/android/mobile` | Android phone and tablet app |
+| `app/android/tv` | Android TV app |
+| `app/web` | Web player and browser extensions |
+| `app/backend` | Source add-ons and self-hosted services |
+| `core/shared`, `core/sharedUi` | Shared Kotlin logic and Compose components |
+| `core/native` | Native audio components |
+| `core/worker` | Listen Together, presence and Canvas service |
+| `core/website` | Website, documentation and legal pages |
+| `core/brand` | Shared brand assets |
 
-## Download
+## Music links
 
-[**Latest stable build**](https://github.com/syrrnight/aveu/releases/latest) · [**All releases and nightlies**](https://github.com/syrrnight/aveu/releases)
+Public catalogue links use `https://daze.icu/open/{song|album|artist|playlist}/{id}`. The website tries the installed app, then offers the device installer and web player. Android domain verification requires the release signing SHA-256 fingerprints in the website environment: `DAZE_ANDROID_SHA256` and `DAZE_TV_SHA256` (comma-separated when multiple certificates are valid). The association endpoint intentionally returns no claims until real certificates are configured. Browser and operating-system confirmation prompts still apply.
 
-| Platform | Release download | Source |
-| --- | --- | --- |
-| Android phones and tablets | `aveu-v*.apk` | [Mobile](app/android/mobile) |
-| Android TV and Google TV | `aveu-tv-v*.apk` | [TV](app/android/tv) |
-| Windows x86-64 | MSI installer or portable ZIP | [Windows](app/desktop/windows) |
-| macOS Apple silicon | DMG installer or portable ZIP | [macOS](app/desktop/macos) |
-| Linux x86-64 | Installer or portable tarball | [Linux](app/desktop/linux) |
-| Web | `aveu-web-*.zip` | [Web player](app/web/app) |
+## Community canvas
 
-The [Chromium and Firefox extensions](https://github.com/syrrnight/aveu/releases/tag/v1.0.0) are distributed with 1.0.0. The [Check workflow](https://github.com/syrrnight/aveu/actions/workflows/check.yml) also provides Android debug APKs.
-
----
-
-## Build from source
-
-- **Android**: Open `app/android` in Android Studio or build with the Gradle wrapper. Use JDK 17 and the Android SDK.
-- **Desktop**: Run `cargo build --locked --release --manifest-path app/desktop/Cargo.toml` from the repository root. Packaging scripts are available for [Windows](app/desktop/windows), [Linux](app/desktop/linux), and [macOS](app/desktop/macos). Windows MSI packaging uses WiX 3.14. Desktop Last.fm sign-in requires `LASTFM_API_KEY` and `LASTFM_SECRET` at build time.
-- **Web and extension**: Run `pnpm install --frozen-lockfile` and `pnpm build` from `app/web`.
-- **Website**: Run `node website/build.mjs` from the repository root.
-
-See the [contribution guide](CONTRIBUTING.md#local-checks) for the commands used to verify changes. Shared Kotlin, native audio, Rust, branding, and the Listen Together server live in [core](core).
-
----
-
-## Contributing
-
-[Contributing guide](CONTRIBUTING.md) · [Report an issue](https://github.com/syrrnight/aveu/issues) · [Contributors](https://github.com/syrrnight/aveu/graphs/contributors) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
-
-Maintained by [night](https://github.com/syrrnight).
+Community Canvas uploads in `core/canvas` accept daze song, artist, album and playlist links. MP4s are limited to 10 MB; songs use `<id>.mp4`, while other targets use `{artist|album|playlist}/<id>.mp4`. The Worker needs `CANVAS_GITHUB_TOKEN`; song uploads need a title and artist so they can be indexed. `CANVAS_PASSCODE` is only needed to replace an existing video. The uploader and clients are prepared locally; this does not configure or publish a deployment.
 
 ## License
 
-aveu is an independent client. It is distributed under the [GNU General Public License v3.0](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for included code and assets.
+See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). Third-party components retain their original licenses and required attribution.

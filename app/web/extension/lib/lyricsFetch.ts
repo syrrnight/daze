@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from '@aveu/shared/bridge';
+import type { HttpRequest, HttpResponse } from '@daze/shared/bridge';
 
 import { LYRIC_ORIGINS, patternOf } from './lyricHosts';
 
@@ -14,7 +14,6 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** Headers some hosts need that a fetch may not set, applied to the extension's own requests (tabId -1). */
 const RULES = [
   {
     id: 200,
@@ -23,6 +22,11 @@ const RULES = [
       { header: 'Origin', operation: 'set', value: 'https://music.apple.com' },
       { header: 'Referer', operation: 'set', value: 'https://music.apple.com/' },
     ],
+  },
+  {
+    id: 201,
+    urlFilter: '||musixmatch.com/',
+    headers: [{ header: 'Cookie', operation: 'set', value: 'mxm_bab=AB' }],
   },
 ] as const;
 
@@ -46,14 +50,12 @@ function installRules(): Promise<void> {
   return rulesReady;
 }
 
-/** Which of [origins] the user has granted. */
 export async function grantedOrigins(origins: string[]): Promise<string[]> {
   const known = origins.filter((o) => (LYRIC_ORIGINS as readonly string[]).includes(o));
   const answers = await Promise.all(known.map((o) => browser.permissions.contains({ origins: [patternOf(o)] })));
   return known.filter((_, i) => answers[i]);
 }
 
-/** Opens the extension's page that asks for [origins]; the browser only prompts after a click there. */
 export async function requestOrigins(origins: string[]): Promise<void> {
   const known = origins.filter((o) => (LYRIC_ORIGINS as readonly string[]).includes(o));
   if (!known.length) return;
@@ -67,7 +69,7 @@ export async function lyricsFetch(request: HttpRequest): Promise<HttpResponse> {
     throw Object.assign(new Error(`lyrics.fetch doesn't serve ${url.origin}`), { code: 'forbidden' });
   }
   if (!(await browser.permissions.contains({ origins: [patternOf(url.origin)] }))) {
-    throw new LyricsPermissionError(`aveu needs permission to reach ${url.host} for lyrics.`);
+    throw new LyricsPermissionError(`daze needs permission to reach ${url.host} for lyrics.`);
   }
   await installRules();
   const response = await fetch(url, {

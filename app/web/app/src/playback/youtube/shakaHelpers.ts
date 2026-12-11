@@ -1,7 +1,4 @@
-// Ported from googlevideo's sabr-shaka-example (src/helpers.ts),
-// https://github.com/LuanRT/googlevideo, MIT License, Copyright (c) LuanRT.
-// The ytc-bridge proxy helpers are dropped: aveu's extension supplies
-// headers through declarativeNetRequest rules instead.
+// SPDX-License-Identifier: MIT
 
 import shaka from 'shaka-player/dist/shaka-player.compiled';
 
@@ -26,8 +23,6 @@ export function createRecoverableError(message: string, info?: Record<string, un
 export function headersToGenericObject(headers: Headers): Record<string, string> {
   const headersObj: Record<string, string> = {};
   headers.forEach((value, key) => {
-    // Since Edge incorrectly returns the header with a leading new line
-    // character ('\n'), we trim the header here.
     headersObj[key.trim()] = value;
   });
   return headersObj;
@@ -58,7 +53,6 @@ export function makeResponse(
   try {
     responseText = shaka.util.StringUtils.fromBytesAutoDetect(data);
   } catch {
-    /* no-op */
   }
 
   const severity =
@@ -75,4 +69,18 @@ export function makeResponse(
     requestType,
     responseURL || uri,
   );
+}
+
+export function isGoogleVideoURL(url: string): boolean {
+  if (url.startsWith('sabr://')) return true;
+  const [path = '', query = ''] = url.split('?');
+  if (path.endsWith('/videoplayback')) {
+    const params = new URLSearchParams(query);
+    return params.get('source') === 'youtube' || params.has('sabr') || params.has('lsig') || params.has('expire');
+  }
+  if (path.includes('/videoplayback/')) {
+    const parts = path.split('/');
+    return ['videoplayback', 'sabr', 'lsig', 'expire'].some((part) => parts.includes(part));
+  }
+  return false;
 }

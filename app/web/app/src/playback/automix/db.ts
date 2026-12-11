@@ -1,17 +1,15 @@
-// Adapted from AutoMix's src/lib/library/db.ts (https://github.com/heydavidf/automix),
-// Copyright (C) 2026 David Finnegan. AGPL-3.0-only: see the repository third-party notices.
+// SPDX-License-Identifier: AGPL-3.0-only
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { TrackAnalysis } from './analysis/types';
 
 interface AutomixDB extends DBSchema {
-  /** Keyed by YouTube video id (TrackAnalysis.fileKey). */
   tracks: { key: string; value: TrackAnalysis };
 }
 
 let dbPromise: Promise<IDBPDatabase<AutomixDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<AutomixDB>> {
-  dbPromise ??= openDB<AutomixDB>('aveu-automix', 1, {
+  dbPromise ??= openDB<AutomixDB>('daze-automix', 1, {
     upgrade(db) {
       db.createObjectStore('tracks');
     },

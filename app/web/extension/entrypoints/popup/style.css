@@ -1,21 +1,21 @@
 :root {
   color-scheme: light dark;
-  --primary: #000000e0;
-  --secondary: #0000008f;
-  --group: #0000000d;
-  --divider: #00000026;
-  --key: #d60017;
-  --bg: #ffffff;
+  --primary: #161718;
+  --secondary: #777b80;
+  --group: #f2f2ef;
+  --divider: #d8d8d5;
+  --key: #193bb2;
+  --bg: #fafafa;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #ffffffeb;
-    --secondary: #ffffffa3;
-    --group: #ffffff0d;
-    --divider: #ffffff1a;
-    --key: #fa586a;
-    --bg: #1f1f1f;
+    --primary: #f0f0ed;
+    --secondary: #a2a4aa;
+    --group: #11131d;
+    --divider: #282b3b;
+    --key: #91a2ff;
+    --bg: #090a10;
   }
 }
 
@@ -26,7 +26,6 @@ body {
   font: 400 13px / 16px 'DM Sans', system-ui, sans-serif;
   color: var(--primary);
   background: var(--bg);
-  --wallpaper-veil: color-mix(in srgb, var(--bg) 78%, transparent);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -102,7 +101,6 @@ body {
   margin-left: auto;
 }
 
-/* The YouTube Music row, once it has an account: avatar, name and handle, action. */
 .account {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) auto;
@@ -155,7 +153,6 @@ body {
   background: var(--divider);
 }
 
-/* Why the account couldn't be read, word for word, so a screenshot says it. */
 .problem {
   display: block;
   font-size: 12px;

@@ -3,15 +3,6 @@ import type { AppleMotion } from '@/data/apple/motionArt';
 
 const nativeHls = () => document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
 
-/**
- * Apple Music's motion artwork over a static cover (CanvasArtworkPlayer on
- * the phone): a muted, looping HLS clip straight from Apple's CDN, which
- * allows any origin, played by hls.js (loaded the first time a clip is
- * shown), or by the browser itself where there's no MediaSource (iOS). It fades in once it's actually playing, so
- * the cover under it is all that shows until then, or if it never plays; the
- * second rendition is tried once when the first won't. [playing] false holds
- * it on its frame, as the music is paused.
- */
 export function MotionArtwork({ motion, className, playing = true }: { motion: AppleMotion; className?: string; playing?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [url, setUrl] = useState(motion.url);
@@ -30,9 +21,10 @@ export function MotionArtwork({ motion, className, playing = true }: { motion: A
     };
     let destroyed = false;
     let hls: import('hls.js').default | null = null;
-    // hls.js wherever MediaSource works; the browser's own HLS only where it doesn't (iOS Safari).
-    // Desktop Chromium now claims native HLS too, and its player failed on these clips.
-    void import('hls.js').then(({ default: Hls }) => {
+    if (/\.(?:mp4|webm)(?:[?#]|$)/i.test(url)) {
+      el.src = url;
+      el.addEventListener('error', retry, { once: true });
+    } else void import('hls.js').then(({ default: Hls }) => {
       if (destroyed) return;
       if (!Hls.isSupported()) {
         if (!nativeHls()) return;
@@ -40,14 +32,13 @@ export function MotionArtwork({ motion, className, playing = true }: { motion: A
         el.addEventListener('error', retry, { once: true });
         return;
       }
-      // A sleeve is small: no need for the 1080p rendition, nor a long buffer for a few-second loop.
       hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10, enableWorker: true });
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (data.fatal) retry();
       });
       hls.loadSource(url);
       hls.attachMedia(el);
-    });
+    }).catch(retry);
     return () => {
       destroyed = true;
       hls?.destroy();

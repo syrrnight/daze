@@ -7,7 +7,7 @@ export function LogoMark({ size = 20, className }: { size?: number; className?: 
     <span
       aria-hidden="true"
       className={className}
-      style={{ display: 'inline-flex', width: size, height: size }}
+      style={{ display: 'inline-flex', width: size, height: (size * 360) / 880 }}
       dangerouslySetInnerHTML={{ __html: markup }}
     />
   );

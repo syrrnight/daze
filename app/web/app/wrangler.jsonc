@@ -1,9 +1,12 @@
 {
-  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
-  "name": "aveu-web",
-  "compatibility_date": "2026-11-30",
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "daze-web",
+  "compatibility_date": "2026-12-10",
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "web.daze.icu", "custom_domain": true }],
   "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "directory": "dist",
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash"
   }
 }

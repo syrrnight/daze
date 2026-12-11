@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="135 350 530 100">
+  <title>Diamond audio signal — amoled</title>
+  <defs>
+    <linearGradient id="pearl" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop stop-color="#fff" />
+      <stop offset="0.55" stop-color="#f8f8f8" />
+      <stop offset="1" stop-color="#d0d0d0" />
+    </linearGradient>
+    <linearGradient id="signal" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop stop-color="#ffffff" />
+      <stop offset="0.43" stop-color="#f8f8f8" />
+      <stop offset="1" stop-color="#d0d0d0" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#signal)">
+    <path d="M 152.254 392.746 L 159.508 400 L 152.254 407.254 L 145.000 400 Z" />
+    <path d="M 180.711 386.050 L 194.661 400 L 180.711 413.950 L 166.761 400 Z" />
+    <path d="M 228.698 373.217 L 255.481 400 L 228.698 426.783 L 201.915 400 Z" />
+    <path d="M 304.584 358.151 L 346.433 400 L 304.584 441.849 L 262.735 400 Z" />
+    <path d="M 377.123 376.565 L 400.558 400 L 377.123 423.435 L 353.687 400 Z" />
+    <path d="M 417.856 389.956 L 427.899 400 L 417.856 410.044 L 407.812 400 Z" />
+    <path d="M 454.125 381.028 L 473.096 400 L 454.125 418.972 L 435.153 400 Z" />
+    <path d="M 514.945 365.405 L 549.540 400 L 514.945 434.595 L 480.350 400 Z" />
+    <path d="M 579.672 377.123 L 602.549 400 L 579.672 422.877 L 556.794 400 Z" />
+    <path d="M 622.079 387.724 L 634.354 400 L 622.079 412.276 L 609.803 400 Z" />
+    <path d="M 648.304 393.304 L 655.000 400 L 648.304 406.696 L 641.608 400 Z" />
+  </g>
+</svg>

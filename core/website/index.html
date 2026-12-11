@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>daze — music for every screen</title>
+  <script src="/theme-init.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/mark.png" type="image/png">
+  <link rel="icon" href="/favicon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="/mark.png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/ambient.css">
+  <link rel="stylesheet" href="/home.css">
+  <meta name="description" content="daze brings music, podcasts, synced lyrics, downloads and Listen Together to Android, Android TV, desktop and the web.">
+  <meta name="robots" content="index,follow">
+  <meta name="author" content="night">
+  <meta name="keywords" content="daze, open-source music player, Android, Android TV, desktop, web player, podcasts, synced lyrics, Listen Together, Canvas">
+  <meta name="application-name" content="daze">
+  <meta name="apple-mobile-web-app-title" content="daze">
+  <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://daze.icu/">
+  <meta property="og:site_name" content="daze">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://daze.icu/">
+  <meta property="og:title" content="daze — music for every screen">
+  <meta property="og:description" content="Find your next favorite and listen together. daze brings music and podcasts to every screen.">
+  <meta property="og:image" content="https://daze.icu/og-image.png">
+  <meta property="og:image:alt" content="The monochrome daze mark on a dark background">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="daze — music for every screen">
+  <meta name="twitter:description" content="Find your next favorite and listen together. daze brings music and podcasts to every screen.">
+  <meta name="twitter:image" content="https://daze.icu/og-image.png">
+  <meta name="twitter:image:alt" content="The monochrome daze mark on a dark background">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"daze","applicationCategory":"MultimediaApplication","operatingSystem":"Android, Android TV, Windows, macOS, Linux, Web","description":"daze brings music and podcasts to every screen, with synced lyrics, downloads, radio and Listen Together.","url":"https://daze.icu/","downloadUrl":"https://daze.icu/api/download","image":"https://daze.icu/mark.png","screenshot":["https://daze.icu/showcase/daze-poster.jpg"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","codeRepository":"https://github.com/syrrnight/daze","author":{"@type":"Person","name":"night"}},{"@type":"WebSite","name":"daze","url":"https://daze.icu/","description":"Music for every screen."}]}</script>
+</head>
+<body class="home-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="home-topbar">
+    <a class="brand" href="/" aria-label="daze home"><img src="/mark.svg" alt="" width="28" height="28">daze</a>
+    <button class="home-menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-controls="primary-nav" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="home-nav" id="primary-nav" aria-label="Main navigation">
+      <a href="#showcase">Showcase</a>
+      <a href="#apps">Apps</a>
+      <a href="#listening-now">Listening now</a>
+      <a href="/audio-pipeline">Audio Pipeline</a>
+      <a href="#downloads">Download</a>
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+      <a href="https://canvas.daze.icu" target="_blank" rel="noopener noreferrer">Canvas ↗</a>
+      <a href="https://web.daze.icu" target="_blank" rel="noopener noreferrer">Web player ↗</a>
+      <a href="/github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle colour theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.6 8.6 0 0 1 8.6 3.8 8.7 8.7 0 1 0 20.2 15.4Z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="home-hero" id="showcase" aria-labelledby="hero-title">
+      <div class="home-hero-waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="home-hero-copy">
+        <img class="home-hero-mark" src="/mark.svg" width="76" height="76" alt="">
+        <p class="eyebrow">OPEN SOURCE · YOUR MUSIC · EVERY SCREEN</p>
+        <h1 id="hero-title">daze</h1>
+        <p class="home-hero-lede">An open-source music player for phone, TV, desktop and web. Find your next favorite and listen together.</p>
+        <div class="home-actions">
+          <a class="home-button home-button-primary" id="device-download" href="/api/download?platform=android"><span id="download-label">Download daze</span><span aria-hidden="true">↓</span></a>
+          <a class="home-button home-button-quiet" href="#apps">Explore daze <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="home-device-note" id="device-note" aria-live="polite">Find daze for Android, TV, Windows, macOS, Linux and the web.</p>
+      </div>
+      <button class="wallpaper-pause" id="ambient-pause" type="button" aria-pressed="false">Pause wallpaper</button>
+    </section>
+
+    <section class="home-features home-wrap" aria-labelledby="features-title">
+      <div class="home-section-heading">
+        <p class="eyebrow">A BETTER PLACE TO LISTEN</p>
+        <h2 id="features-title">A little more room<br>for music.</h2>
+      </div>
+      <div class="home-feature-grid">
+        <article><span class="home-feature-number">01</span><h3>Find your next favorite</h3><p>Explore music, podcasts, genres, moods and radio across the sources you choose.</p></article>
+        <article><span class="home-feature-number">02</span><h3>Follow every line</h3><p>Read synced lyrics while the music plays, and keep your queue close at hand.</p></article>
+        <article><span class="home-feature-number">03</span><h3>Listen together</h3><p>Share a room code to keep playback in sync, wherever your friends are.</p></article>
+      </div>
+    </section>
+
+    <section class="home-apps-band" id="apps" aria-labelledby="apps-title">
+      <div class="home-wrap">
+        <div class="home-section-heading home-apps-heading">
+          <p class="eyebrow">YOUR MUSIC, WHERE YOU ARE</p>
+          <h2 id="apps-title">Find your app.</h2>
+        </div>
+        <div class="home-app-grid">
+          <article class="home-app-card">
+            <p class="eyebrow">PHONE &amp; TABLET</p><h3>Android</h3><p>Take your library, downloads and playlists with you.</p>
+            <a href="/api/download?platform=android">Download Android <span aria-hidden="true">↓</span></a>
+          </article>
+          <article class="home-app-card">
+            <p class="eyebrow">LIVING ROOM</p><h3>Android TV</h3><p>Browse and play from your couch on Android TV and Google TV.</p>
+            <a href="/api/download?platform=tv">Download for TV <span aria-hidden="true">↓</span></a>
+          </article>
+          <article class="home-app-card">
+            <p class="eyebrow">YOUR DESKTOP</p><h3>Windows · macOS · Linux</h3><p>A full player for your computer, built for keyboard and pointer.</p>
+            <a href="/api/download?platform=windows">Windows <span aria-hidden="true">↓</span></a>
+            <a href="/api/download?platform=mac-arm">macOS <span aria-hidden="true">↓</span></a>
+            <a href="/api/download?platform=linux">Linux <span aria-hidden="true">↓</span></a>
+          </article>
+          <article class="home-app-card">
+            <p class="eyebrow">IN YOUR BROWSER</p><h3>Web player</h3><p>Open daze in a new page and keep listening from your browser.</p>
+            <a href="https://web.daze.icu" target="_blank" rel="noopener noreferrer">Open web player <span aria-hidden="true">↗</span></a>
+            <a href="/api/download?platform=chrome">Chrome extension <span aria-hidden="true">↓</span></a>
+            <a href="/api/download?platform=firefox">Firefox extension <span aria-hidden="true">↓</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-listening home-wrap" id="listening-now" aria-labelledby="listening-title">
+      <div class="home-section-heading">
+        <p class="eyebrow">daze / LIVE</p>
+        <h2 id="listening-title">Listening now.</h2>
+        <p class="home-muted">Aggregate activity and package downloads. No listener names are shown.</p>
+      </div>
+      <div class="home-count-grid" aria-live="polite">
+        <article><span class="home-count-value" id="listener-count" aria-label="Loading active listener count">—</span><span class="home-count-label">Active listeners</span></article>
+        <article><span class="home-count-value" id="download-count" aria-label="Loading package download count">—</span><span class="home-count-label">Package downloads</span></article>
+      </div>
+    </section>
+
+    <section class="home-discover-band">
+      <div class="home-wrap home-discover-inner">
+        <div><p class="eyebrow">MORE TO EXPLORE</p><h2>Make it yours.</h2><p>Browse Canvas, trace the Audio Pipeline, read how daze works, or see what changed.</p></div>
+        <div class="home-discover-links">
+          <a href="https://canvas.daze.icu" target="_blank" rel="noopener noreferrer">Open Canvas <span aria-hidden="true">↗</span></a>
+          <a href="/docs">Read the docs <span aria-hidden="true">↗</span></a>
+          <a href="/audio-pipeline">Explore the Audio Pipeline <span aria-hidden="true">↗</span></a>
+          <a href="/changelog">View changelog <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-download-band" id="downloads" aria-labelledby="download-title">
+      <div class="home-wrap home-download-inner">
+        <div><p class="eyebrow">THE NEXT NOTE IS YOURS</p><h2 id="download-title">Find your next build.</h2><p>Choose an app above or browse the available release channels.</p></div>
+        <div class="home-download-links">
+          <a href="/api/download?channel=stable">Latest stable release <span aria-hidden="true">↗</span></a>
+          <a href="/api/download?channel=nightly">Latest nightly release <span aria-hidden="true">↗</span></a>
+          <a href="/changelog">What’s new <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="home-footer home-wrap">
+    <a class="brand" href="/" aria-label="daze home"><img src="/mark.svg" alt="" width="24" height="24">daze</a>
+    <span>Maintained by night. Independent software, not affiliated with YouTube or Google.</span>
+    <nav aria-label="Footer navigation">
+      <a href="/docs">Docs</a><a href="/audio-pipeline">Audio Pipeline</a><a href="/changelog">Changelog</a><a href="/terms">Terms of service</a><a href="/privacy">Privacy</a>
+      <a href="https://canvas.daze.icu" target="_blank" rel="noopener noreferrer">Canvas ↗</a>
+      <a href="https://web.daze.icu" target="_blank" rel="noopener noreferrer">Web player ↗</a>
+      <a href="/github" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+    <small>© 2026 daze · <a href="https://github.com/syrrnight/daze/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0-only</a></small>
+  </footer>
+  <script src="/site.js" defer></script>
+</body>
+</html>

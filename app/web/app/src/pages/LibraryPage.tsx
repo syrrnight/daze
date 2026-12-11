@@ -10,7 +10,6 @@ import { useYtAuth } from '@/extension/useYtAuth';
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
 import { seeAllGrid, seeAllTracks } from './pageStyles';
 
-/** Asks for the next page when [target] scrolls into view. */
 function useLoadMore(onVisible: (() => void) | null) {
   const target = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -25,7 +24,6 @@ function useLoadMore(onVisible: (() => void) | null) {
   return target;
 }
 
-/** A library section: Recently Played, Artists, Albums, Songs, Made for You, All Playlists. */
 export default function LibraryPage() {
   const section = useParams().section ?? '';
   const { missing } = useYouTubeReady();
@@ -47,7 +45,7 @@ export default function LibraryPage() {
         <PageHeader title={title} />
         <EmptyState
           title="Sign in to see your library"
-          detail="aveu uses the YouTube Music account this browser is signed in to. Sign in on music.youtube.com, then come back."
+          detail="daze uses the YouTube Music account this browser is signed in to. Sign in on music.youtube.com, then come back."
         />
       </>
     );

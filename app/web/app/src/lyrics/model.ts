@@ -1,10 +1,3 @@
-/**
- * The lyric model, as shared/…/data/lyrics/LyricLine.kt has it: the data
- * only. Drawing is am-lyrics' job; these types exist so every
- * provider's answer can be compared, cleaned up and written out as TTML.
- */
-
-/** One separately timed piece of a word: characters [startChar, endChar) sung from startMs to endMs. */
 export interface LyricSyllable {
   startMs: number;
   endMs: number;
@@ -12,25 +5,20 @@ export interface LyricSyllable {
   endChar: number;
 }
 
-/** One word of a line; Apple splits long ones into syllables, which keep their own timing. */
 export interface LyricWord {
   startMs: number;
   endMs: number;
   text: string;
-  /** Empty for a word nobody split, which is most of them. */
   syllables: LyricSyllable[];
 }
 
 export type LyricAlignment = 'start' | 'end';
 
-/** One line. A blank text is an instrumental stretch; words only where the provider timed them. */
 export interface LyricLine {
   timeMs: number;
   text: string;
   words: LyricWord[];
-  /** The line's own end, where a line-synced provider states one. */
   sungUntilMs: number | null;
-  /** The answering vocal, drawn under the lead; never nested. */
   background: LyricLine | null;
   alignment: LyricAlignment;
 }
@@ -41,25 +29,13 @@ export function line(timeMs: number, text: string, extra: Partial<LyricLine> = {
 
 export const isGap = (l: LyricLine) => l.text.length === 0;
 export const isWordSynced = (l: LyricLine) => l.words.length > 0;
-
-/** KuGou's and QQ's "纯音乐，请欣赏" ("pure music, please enjoy"), and its longer variants. */
-export const INSTRUMENTAL_NOTICE = /纯音乐.*欣赏/;
-
-/** Lyrics made of nothing but that notice: an instrumental, which has no lyrics to show. */
-export function isInstrumentalNotice(lines: LyricLine[]): boolean {
-  const sung = lines.map((l) => l.text.trim()).filter(Boolean);
-  return sung.length > 0 && sung.every((t) => INSTRUMENTAL_NOTICE.test(t));
-}
-/** Whether anything said when the singing stops (LyricLine.hasKnownEnd). */
 export const hasKnownEnd = (l: LyricLine) => l.words.length > 0 || l.sungUntilMs !== null;
 
-/** When the last word finishes, or the stated end, or the start; the answering vocal counts. */
 export function endMs(l: LyricLine): number {
   const lead = l.words.at(-1)?.endMs ?? l.sungUntilMs ?? l.timeMs;
   return Math.max(lead, l.background ? endMs(l.background) : lead);
 }
 
-/** LyricSyllable.normalized: in order, end to end, covering the word; empty when there's nothing to split. */
 export function normalizedSyllables(parts: LyricSyllable[], length: number): LyricSyllable[] {
   const usable = parts.filter((p) => p.endChar > p.startChar && p.startChar < length).sort((a, b) => a.startChar - b.startChar);
   if (usable.length < 2) return [];
@@ -71,9 +47,6 @@ export function normalizedSyllables(parts: LyricSyllable[], length: number): Lyr
   }));
 }
 
-// ---- SyllableRuns.kt --------------------------------------------------------------------
-
-/** One stamped run as a provider wrote it, spacing untouched: a word, or one syllable of one. */
 export interface TimedRun {
   startMs: number;
   endMs: number;
@@ -83,12 +56,6 @@ export interface TimedRun {
 const UNSPACED = /[㐀-鿿぀-ヿ　-〿＀-￯฀-๿]/;
 const isWhitespace = (c: string | undefined) => c !== undefined && /\s/.test(c);
 
-/**
- * Glues runs into words. A run that neither ends in whitespace nor is followed
- * by one starting with it is the front of a word that carries on. Han, kana
- * and Thai never glue, and a line with no whitespace anywhere isn't stating
- * word boundaries (unless [spacingIsExplicit]).
- */
 export function wordsFromRuns(runs: TimedRun[], spacingIsExplicit = false): LyricWord[] {
   const glue = spacingIsExplicit || runs.some((run) => /\s/.test(run.raw));
   const words: LyricWord[] = [];
@@ -125,12 +92,8 @@ export function wordsFromRuns(runs: TimedRun[], spacingIsExplicit = false): Lyri
   return words;
 }
 
-// ---- LyricGaps.kt ---------------------------------------------------------------------
-
-/** Shorter instrumental breaks aren't worth interrupting the line for. */
 export const MIN_GAP_MS = 4000;
 
-/** Blank lines for the instrumental stretches, only where a line says when its singing stopped. */
 export function withInstrumentalGaps(lines: LyricLine[]): LyricLine[] {
   if (!lines.length) return lines;
   const out: LyricLine[] = [];
@@ -144,8 +107,6 @@ export function withInstrumentalGaps(lines: LyricLine[]): LyricLine[] {
   });
   return out;
 }
-
-// ---- BackgroundVocals.kt ----------------------------------------------------------------
 
 function bracketStart(text: string): number | null {
   if (!text.endsWith(')')) return null;
@@ -170,7 +131,6 @@ function wordStartingAt(words: LyricWord[], offset: number): number | null {
   return null;
 }
 
-/** A trailing "(answer)" bracket becomes the line's background vocal, with its own timing. */
 export function withBackgroundVocals(lines: LyricLine[]): LyricLine[] {
   return lines.map((l) => {
     if (l.background || isGap(l)) return l;
@@ -192,11 +152,8 @@ export function withBackgroundVocals(lines: LyricLine[]): LyricLine[] {
   });
 }
 
-// ---- LyricAlignments.kt ---------------------------------------------------------------------
-
 const MOSTLY_RIGHT = 0.85;
 
-/** Which side each line is sung from, alternating as the voice changes; group lines stay left. */
 export function lineAlignments(singers: (string | null | undefined)[], types: Record<string, string>): LyricAlignment[] {
   let left = true;
   let lastVoice: string | null = null;
@@ -217,7 +174,6 @@ export function lineAlignments(singers: (string | null | undefined)[], types: Re
   return sides.map((s) => (s === 'start' ? 'end' : 'start'));
 }
 
-/** Genius's "[Chorus]" markers, rather than words to sing. */
 export function isSectionHeader(text: string): boolean {
   const t = text.trim();
   return t.startsWith('[') && t.endsWith(']') && t.length >= 3 && t.length <= 60;

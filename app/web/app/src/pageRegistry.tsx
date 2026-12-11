@@ -19,14 +19,11 @@ interface PageRoute {
   skeleton: ReactNode;
 }
 
-/**
- * Every page, lazy-loaded behind its own skeleton. `load` is kept
- * so links can warm a route's chunk on hover or focus, before the click.
- */
 export const pages: PageRoute[] = [
   { path: '/home', load: () => import('@/pages/HomePage'), skeleton: <HomeSkeleton /> },
   { path: '/new', load: () => import('@/pages/NewPage'), skeleton: <NewSkeleton /> },
   { path: '/search', load: () => import('@/pages/SearchPage'), skeleton: <SearchSkeleton /> },
+  { path: '/song/:id', load: () => import('@/pages/SongLinkPage'), skeleton: <PlainSkeleton /> },
   { path: '/album/:id', load: () => import('@/pages/AlbumPage'), skeleton: <AlbumSkeleton /> },
   { path: '/artist/:id', load: () => import('@/pages/ArtistPage'), skeleton: <ArtistSkeleton /> },
   { path: '/playlist/:id', load: () => import('@/pages/PlaylistPage'), skeleton: <PlaylistSkeleton /> },
@@ -39,6 +36,7 @@ export const pages: PageRoute[] = [
   { path: '/settings/listen-together', load: () => import('@/pages/ListenTogetherPage'), skeleton: <PlainSkeleton /> },
   { path: '/invite/:code', load: () => import('@/pages/ListenTogetherPage'), skeleton: <PlainSkeleton /> },
   { path: '/extension', load: () => import('@/pages/ExtensionPage'), skeleton: <PlainSkeleton /> },
+  { path: '/guide', load: () => import('@/pages/GuidePage'), skeleton: <PlainSkeleton /> },
   { path: '/debug', load: () => import('@/pages/DebugPage'), skeleton: <PlainSkeleton /> },
 ];
 
@@ -53,12 +51,10 @@ export function pageElement({ load, skeleton }: PageRoute) {
   );
 }
 
-/** Warms the chunk, and the first query, for whatever page `href` leads to. Safe to call repeatedly. */
 export function preloadRoute(href: string): void {
   const pathname = href.split(/[?#]/)[0] ?? href;
   const page = pages.find((p) => matchPath(p.path, pathname));
   void page?.load().catch(() => {
-    // A failed prefetch is retried by the real navigation.
   });
   prefetchPageData(pathname);
 }

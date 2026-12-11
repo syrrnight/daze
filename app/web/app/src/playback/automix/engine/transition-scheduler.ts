@@ -1,6 +1,4 @@
-// From AutoMix (https://github.com/heydavidf/automix), Copyright (C) 2026 David Finnegan.
-// AGPL-3.0-only: see the repository third-party notices.
-
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { TrackAnalysis } from '../analysis/types';
 import type { Deck } from './deck';
 import { gridOf, phraseAtOrBefore, phraseAtOrAfter, downbeatAtOrAfter, BEATS_PER_BAR } from './grid';
@@ -10,52 +8,26 @@ export interface TransitionRequest {
   to: Deck;
   fromAnalysis: TrackAnalysis;
   toAnalysis: TrackAnalysis;
-  /** Blend length in bars (of the outgoing track's tempo). */
   bars: number;
-  /** Start at the outgoing track's next downbeat instead of its natural mix-out point. */
   forceNow?: boolean;
 }
 
 export interface TransitionPlan {
-  /** AudioContext time the blend starts. */
   t0: number;
-  /** Blend duration in seconds (output time). */
   durationSec: number;
-  /** Incoming track position at t0. */
   mixInTrackTime: number;
-  /** Outgoing track position at t0. */
   mixOutTrackTime: number;
-  /** Rate the incoming deck plays at during the blend. */
   rate: number;
-  /** True when grids were unusable and a plain crossfade was scheduled. */
   fallback: boolean;
-  /**
-   * aveu: how the blend is played. 'blend' is AutoMix's beatmatch;
-   * 'filter' the phone's DJ_FILTER for a pair that can't be beatmatched;
-   * 'crossfade' AutoMix's fallback.
-   */
   style: 'blend' | 'filter' | 'crossfade' | 'loop';
-  /** aveu: why a pair wasn't beatmatched, for stats for nerds. */
   reason: string | null;
 }
 
-// Below this, a beat-lock is more likely confidently WRONG than right (a
-// 0.17 grid locked precisely off-beat) — a clean crossfade beats a bad
-// beatmatch. 0.3 proved too aggressive on loose lofi (every mix fell back);
-// 0.2-0.45 grids now beatmatch but only for the short 4-bar tier, so a
-// wrong lock costs ~11s, not a 46s blend.
 export const MIN_GRID_CONFIDENCE = 0.2;
-// Bass swap depth: full on long blends with room for it; gentle on short
-// blends so piano-led lows aren't gutted but the cross is still audible.
 const KILL_DB = -12;
 const SHORT_BLEND_KILL_DB = -6;
 const FULL_SWAP_MIN_BARS = 8;
 
-/**
- * Confidence-scaled blend length: the UI's bar count is a MAX, not a command.
- * Long overlaps are a house/techno assumption — two melodic tracks over a
- * shaky grid for 46s is mush, so weaker grids get shorter blends.
- */
 export function effectiveBlendBars(
   requestedBars: number,
   fromConfidence: number,
@@ -67,14 +39,6 @@ export function effectiveBlendBars(
   return Math.min(requestedBars, 4);
 }
 
-/**
- * Schedule a phrase-aligned DJ blend on the Web Audio clock:
- * - incoming starts at its pre-full-energy phrase boundary, stretched to the
- *   outgoing tempo
- * - equal-power gain cross over the window
- * - bass swap over 1 bar at the midpoint, gentle high-shelf cross over the window
- * - outgoing stops at the end; incoming glides back to rate 1
- */
 export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   const { from, to, fromAnalysis, toAnalysis, bars, forceNow } = req;
   const ctx = from.ctx;
@@ -89,11 +53,6 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
     fromAnalysis.gridConfidence >= MIN_GRID_CONFIDENCE &&
     toAnalysis.gridConfidence >= MIN_GRID_CONFIDENCE;
 
-  // aveu: only the outgoing side's grid decides between a beat-aware mix
-  // and AutoMix's plain crossfade. An incoming track without one, or a tempo
-  // too far off to stretch, gets the phone's filter mix (scheduleFilterMix):
-  // a radio queue isn't picked for tempo the way AutoMix's library was, and
-  // falling back on all of those left nearly every join a plain fade.
   if (fromGrid === null || fromAnalysis.gridConfidence < MIN_GRID_CONFIDENCE) {
     return scheduleFallback(req, earliest, 'this song has no beat grid at its end');
   }
@@ -101,22 +60,16 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
 
   const outRate = from.timeline.rateAt(now) || 1;
   const effectiveFromBpm = fromGrid.bpm * outRate;
-  // fold half/double-time so the stretch stays near 1 (64 vs 128 BPM still beat-locks)
   const rawRate = effectiveFromBpm / toGrid.bpm;
   const rate = [rawRate, rawRate / 2, rawRate * 2].reduce((best, r) =>
     Math.abs(r - 1) < Math.abs(best - 1) ? r : best,
   );
-  // tempo gap too wide to beatmatch musically. aveu: the next song slowed
-  // at most 10% or sped up at most 25% (stretchAllowed) rather than AutoMix's
-  // 8%; past it, a filter mix.
   if (!stretchAllowed(rate)) {
     return scheduleFilterMix(req, earliest, fromGrid, toGrid, `tempos ${Math.round(Math.abs(rate - 1) * 100)}% apart`);
   }
-  // blend length measured in output seconds at the outgoing tempo
   const effBars = effectiveBlendBars(bars, fromAnalysis.gridConfidence, toAnalysis.gridConfidence);
   const durationSec = effBars * BEATS_PER_BAR * (60 / effectiveFromBpm);
 
-  // --- outgoing mix-out point (track time) ---
   let mixOutTrackTime: number;
   const fromPos = from.expectedTrackTime ?? 0;
   if (forceNow) {
@@ -129,7 +82,6 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
     const latestStart = fromAnalysis.durationSec - blendInputSec - fromGrid.barSec;
     mixOutTrackTime = Math.min(mixOutTrackTime, phraseAtOrBefore(fromGrid, latestStart));
     if (mixOutTrackTime < fromPos) {
-      // too late for the natural point — go at the next phrase instead
       mixOutTrackTime = phraseAtOrAfter(fromGrid, from.timeline.trackTimeAt(earliest) ?? fromPos);
     }
   }
@@ -141,20 +93,16 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
     if (t0 === null) return scheduleFallback(req, earliest);
   }
 
-  // --- incoming mix-in point (track time) ---
   const introEnd = toAnalysis.introEndSec ?? 0;
   const fullEnergyPhrase = phraseAtOrAfter(toGrid, Math.max(introEnd, toGrid.downbeatSec));
   let mixInTrackTime = fullEnergyPhrase - durationSec * rate;
   if (mixInTrackTime < toGrid.downbeatSec) mixInTrackTime = toGrid.downbeatSec;
 
-  // --- schedule transport ---
   to.playAt({ ctxTime: t0, trackTime: mixInTrackTime, rate });
   from.pauseAt(t0 + durationSec + 0.05);
 
-  // --- gains: equal-power cross ---
   applyEqualPowerCross(from.gain.gain, to.gain.gain, t0, durationSec);
 
-  // --- EQ: bass swap at midpoint over 1 bar, highs cross the whole window ---
   const swapDb = effBars >= FULL_SWAP_MIN_BARS ? KILL_DB : SHORT_BLEND_KILL_DB;
   const mid = t0 + durationSec / 2;
   const barOutSec = fromGrid.barSec / outRate;
@@ -165,7 +113,6 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   to.eq.setGainAt('high', -8, t0 - 0.02);
   to.eq.rampGain('high', -8, 0, t0, durationSec);
 
-  // --- after the blend: outgoing cleanup + incoming rate glide to 1 ---
   const tEnd = t0 + durationSec;
   scheduleAfter(ctx, tEnd + 0.2, () => {
     from.eq.reset();
@@ -176,12 +123,6 @@ export function scheduleTransition(req: TransitionRequest): TransitionPlan {
   return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate, fallback: false, style: 'blend', reason: null };
 }
 
-/**
- * aveu: the bars the scheduler will use for this pair, so the mix loop
- * times the mix-out for the same length: a filter mix (no incoming grid, or
- * tempos too far apart) is up to FILTER_MAX_BARS, a beatmatch is AutoMix's
- * confidence-scaled length.
- */
 export function plannedBars(
   requestedBars: number,
   fromAnalysis: TrackAnalysis,
@@ -198,30 +139,13 @@ export function plannedBars(
   return effectiveBlendBars(requestedBars, fromAnalysis.gridConfidence, toAnalysis.gridConfidence);
 }
 
-/**
- * aveu: how far the element blend may stretch the incoming song (the
- * user's call, 2026-10-23; the phone's STRETCH_WINDOW is 0.9..1.1). [rate] is
- * the incoming song's playback rate, outgoing BPM over incoming BPM:
- * - below 1, the incoming song is slowed down: at most 10%;
- * - above 1, it is sped up: at most 25%.
- * The loop mix ramps any gap; this is for the blend it falls back on.
- */
 export function stretchAllowed(rate: number): boolean {
   return rate >= 1 ? rate - 1 <= MAX_SPEED_UP : 1 - rate <= MAX_SLOW_DOWN;
 }
 const MAX_SLOW_DOWN = 0.1;
 const MAX_SPEED_UP = 0.25;
-/** aveu: a filter mix is at most this many outgoing bars (the phone's DJ_FILTER length). */
 const FILTER_MAX_BARS = 8;
 
-/**
- * aveu, after the phone's DJ_FILTER (TransitionPlanner.kt): a pair that
- * can't be beatmatched still mixes on the outgoing track's phrase. The
- * incoming track starts on its own downbeat exactly on the outgoing one's, at
- * its own tempo, low-passed; the outgoing track drains away through a
- * rising high-pass; the bass hands over in one bar at the midpoint, so two
- * kick drums at two tempi never play at full weight together.
- */
 function scheduleFilterMix(
   req: TransitionRequest,
   earliest: number,
@@ -255,7 +179,6 @@ function scheduleFilterMix(
     if (t0 === null) return scheduleFallback(req, earliest, reason);
   }
 
-  // never past the outgoing track's end: shorten to the bars that still fit
   const room = fromAnalysis.durationSec - 0.3 - mixOutTrackTime;
   if (blendInputSec > room) {
     bars = Math.max(1, Math.floor(room / fromGrid.barSec));
@@ -263,13 +186,11 @@ function scheduleFilterMix(
     blendInputSec = durationSec * outRate;
   }
 
-  // the incoming track from its first downbeat (its intro is what a filter mix is for)
   const mixInTrackTime = toGrid ? toGrid.downbeatSec : Math.min(toAnalysis.introEndSec ?? 0, 1);
   to.playAt({ ctxTime: t0, trackTime: mixInTrackTime, rate: 1 });
   from.pauseAt(t0 + durationSec + 0.05);
   applyEqualPowerCross(from.gain.gain, to.gain.gain, t0, durationSec);
 
-  // filters: outgoing high-pass rises, incoming low-pass opens
   const hp = from.sweep.highpass.frequency;
   const lp = to.sweep.lowpass.frequency;
   hp.cancelScheduledValues(t0 - 0.03);
@@ -279,7 +200,6 @@ function scheduleFilterMix(
   lp.setValueAtTime(FILTER_LP_START_HZ, t0 - 0.02);
   lp.exponentialRampToValueAtTime(FILTER_OPEN_HIGH_HZ, t0 + durationSec);
 
-  // bass hands over in one bar at the midpoint
   const mid = t0 + durationSec / 2;
   to.eq.setGainAt('low', KILL_DB, t0 - 0.02);
   from.eq.rampGain('low', 0, KILL_DB, mid - barOutSec / 2, barOutSec);
@@ -295,15 +215,11 @@ function scheduleFilterMix(
   return { t0, durationSec, mixInTrackTime, mixOutTrackTime, rate: 1, fallback: false, style: 'filter', reason };
 }
 
-/** A filter at these is as good as open. */
 const FILTER_OPEN_LOW_HZ = 20;
 const FILTER_OPEN_HIGH_HZ = 20000;
-/** Where the outgoing high-pass ends: the body of the track gone, its top still trailing. */
 const FILTER_HP_END_HZ = 1800;
-/** Where the incoming low-pass starts: kick and bass only, the rest arriving as it opens. */
 const FILTER_LP_START_HZ = 350;
 
-/** No usable grid: plain equal-power volume fade, no beatmatch, no EQ moves. */
 function scheduleFallback(req: TransitionRequest, earliest: number, reason: string | null = null): TransitionPlan {
   const { from, to, toAnalysis } = req;
   const ctx = from.ctx;
@@ -346,7 +262,6 @@ function applyEqualPowerCross(outParam: AudioParam, inParam: AudioParam, t0: num
   inParam.setValueCurveAtTime(fadeIn, t0, durationSec);
 }
 
-/** Step the incoming deck's rate back to 1.0 in inaudible ~0.8% increments. */
 function glideRateToUnity(deck: Deck, fromRate: number, startCtxTime: number): void {
   if (Math.abs(fromRate - 1) < 0.002) {
     deck.setRate(1, startCtxTime + 0.5);
@@ -360,7 +275,6 @@ function glideRateToUnity(deck: Deck, fromRate: number, startCtxTime: number): v
   }
 }
 
-/** Fire a callback near an AudioContext time (cosmetic cleanup only). */
 function scheduleAfter(ctx: AudioContext, ctxTime: number, fn: () => void): void {
   setTimeout(fn, Math.max(0, (ctxTime - ctx.currentTime) * 1000));
 }

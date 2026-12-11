@@ -1,16 +1,8 @@
-// Ported from Kira (src/streaming/ShakaPlayerAdapter.ts),
-// https://github.com/LuanRT/kira, MIT License, Copyright (c) LuanRT.
-// Kira targets the published googlevideo 4.x API, which is what aveu
-// installs; googlevideo's own example already follows its unreleased head.
-//
-// Kept as close to the original as possible (port first,
-// simplify on evidence). Changes: Shaka's compiled build, aveu's
-// helpers, no ytc-bridge proxy for DRM license requests (aveu never plays
-// DRM content), and the non-null assertions strict TypeScript needs.
+// SPDX-License-Identifier: MIT
 
 import shaka from 'shaka-player/dist/shaka-player.compiled';
 
-import { FormatKeyUtils, type CacheManager, type RequestMetadataManager, isGoogleVideoURL } from 'googlevideo/utils';
+import { createSegmentCacheKeyFromMetadata, getUniqueFormatId, type CacheManager, type RequestMetadataManager } from 'googlevideo/utils';
 
 import type { SabrFormat } from 'googlevideo/shared-types';
 
@@ -27,6 +19,7 @@ import {
   asMap,
   createRecoverableError,
   headersToGenericObject,
+  isGoogleVideoURL,
   makeResponse
 } from './shakaHelpers';
 
@@ -135,7 +128,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
       return null;
     }
 
-    const segmentKey = FormatKeyUtils.createSegmentCacheKeyFromMetadata(requestMetadata);
+    const segmentKey = createSegmentCacheKeyFromMetadata(requestMetadata);
 
     let arrayBuffer = (
       requestMetadata.isInit ?
@@ -190,12 +183,6 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
       return requestMetadata.isSABR && (requestMetadata.streamInfo?.redirect || requestMetadata.streamInfo?.sabrContextUpdate);
     };
 
-    // Fetch returning a ReadableStream response body is not currently
-    // supported by all browsers.
-    // Browser compatibility:
-    // https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
-    // If it is not supported, returning the whole segment when
-    // it's ready (as xhr)
     if (!response.body) {
       const arrayBuffer = await response.arrayBuffer();
       const currentTime = Date.now();
@@ -226,15 +213,12 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
         try {
           readObj = await reader.read();
         } catch {
-          // If we abort the request while reading, we'll get an error here. Just ignore it.
           break;
         }
 
         const { value, done } = readObj;
 
         if (done) {
-          // If we got here, we read the whole response but there was no segment data; it means we must follow a 
-          // redirect, or handle protocol updates.
           if (shouldReturnEmptyResponse()) {
             return this.createShakaResponse({ uri, request, requestType, response, arrayBuffer: undefined });
           }
@@ -247,7 +231,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
 
         if (segmentInfo) {
           if (!contentLength) {
-            contentLength = segmentInfo.mediaHeader.contentLength;
+            contentLength = segmentInfo.mediaHeader.segmentLengthBytes;
           }
 
           loaded += segmentInfo.lastChunkSize || 0;
@@ -257,17 +241,13 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
         const currentTime = Date.now();
         const chunkSize = loaded - lastLoaded;
 
-        // If the time between last time and this time we got
-        // progress event is long enough, or if a whole segment
-        // is downloaded, call progressUpdated().
         if ((currentTime - lastTime > 100 && chunkSize >= minBytes) || result) {
-          // If we have a result, check its integrity before attempting anything.
           if (result) checkResultIntegrity(result);
           if (contentLength) {
             const numBytesRemaining = result ? 0 : parseInt(contentLength) - loaded;
             try {
               progressUpdated(currentTime - lastTime, chunkSize, numBytesRemaining);
-            } catch { /** no-op */
+            } catch {
             } finally {
               lastLoaded = loaded;
               lastTime = currentTime;
@@ -281,7 +261,6 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
         }
       }
 
-      // Unreachable if the loop is aborted correctly.
       throw createRecoverableError('UMP stream processing was aborted but did not produce a result.', requestMetadata);
     }
   }
@@ -300,7 +279,6 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
     try {
       const requestMetadata = this.requestMetadataManager?.getRequestMetadata(uri);
 
-      // Check the cache first.
       if (requestMetadata) {
         const cachedResponse = await this.handleCachedRequest(requestMetadata, uri, request, progressUpdated, headersReceived, requestType);
         if (cachedResponse) {
@@ -316,7 +294,6 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
         return this.handleUmpResponse(response, requestMetadata, uri, request, requestType, progressUpdated, abortController, minBytes);
       }
 
-      // Handle other requests normally.
       const lastTime = Date.now();
 
       const arrayBuffer = await response.arrayBuffer();
@@ -384,14 +361,14 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
     this.checkPlayerStatus();
 
     const activeVariant = this.player.getVariantTracks().find((track) =>
-      FormatKeyUtils.getUniqueFormatId(activeFormat) === (activeFormat.width ? track.originalVideoId : track.originalAudioId)
+      getUniqueFormatId(activeFormat) === (activeFormat.width ? track.originalVideoId : track.originalAudioId)
     );
 
     if (!activeVariant) {
       return { videoFormat: undefined, audioFormat: undefined };
     }
 
-    const formatMap = new Map(sabrFormats.map((format) => [ FormatKeyUtils.getUniqueFormatId(format), format ]));
+    const formatMap = new Map(sabrFormats.map((format) => [ getUniqueFormatId(format), format ]));
 
     return {
       videoFormat: activeVariant.originalVideoId ? formatMap.get(activeVariant.originalVideoId) : undefined,

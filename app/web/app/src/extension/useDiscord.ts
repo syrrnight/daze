@@ -1,16 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import type { DetectedExtension, DiscordPresenceOptions, DiscordState } from '@aveu/shared/bridge';
+import type { DetectedExtension, DiscordPresenceOptions, DiscordState } from '@daze/shared/bridge';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { queryClient } from '@/lib/queryClient';
 import { extensionQueryKey, useExtension } from './useExtension';
-
-/**
- * Discord rich presence. The extension holds the account
- * and the gateway; this page only says what's playing. How the card reads is
- * chosen here, with the phone's options (DiscordScreen) and defaults.
- */
 
 export const discordQueryKey = ['discord', 'state'] as const;
 
@@ -74,8 +68,6 @@ export function useDiscordEnabled() {
   return useMutation({ mutationFn: (on: boolean) => bridgeCall().call('discord.setEnabled', { enabled: on }), onSuccess: adopt });
 }
 
-// ---- How the card reads --------------------------------------------------------
-
 export const DEFAULT_DISCORD_OPTIONS: DiscordPresenceOptions = {
   activityType: 'listening',
   status: 'online',
@@ -100,6 +92,6 @@ export const useDiscordOptions = create<DiscordOptionsStore>()(
       set: (change) => set((s) => ({ options: { ...s.options, ...change } })),
       reset: () => set({ options: DEFAULT_DISCORD_OPTIONS }),
     }),
-    { name: 'aveu:discord', version: 1 },
+    { name: 'daze:discord', version: 1 },
   ),
 );

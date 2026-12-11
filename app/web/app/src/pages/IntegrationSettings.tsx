@@ -1,5 +1,5 @@
-import type { DiscordPresenceOptions } from '@aveu/shared/bridge';
-import { useAppleAccess } from '@/data/apple/artistArt';
+import type { DiscordPresenceOptions } from '@daze/shared/bridge';
+import { APPLE_ORIGINS, useAppleAccess } from '@/data/apple/artistArt';
 import { useAppleSettings } from '@/data/apple/motionArt';
 import { useHostAccess } from '@/extension/useHostAccess';
 import { LYRIC_EXTENSION_ORIGINS } from '@/lyrics/http';
@@ -22,7 +22,6 @@ import {
 import { settingsUi } from './settingsStyles';
 import { Select } from '@/components/Select';
 
-/** Allowed, or an Allow button that opens the extension's permission page. */
 function HostAccessValue({ access, request }: ReturnType<typeof useHostAccess>) {
   const text = { checking: 'Checking…', unavailable: 'Needs the extension', granted: 'Allowed', needed: 'Not allowed' }[access];
   return (
@@ -37,12 +36,10 @@ function HostAccessValue({ access, request }: ReturnType<typeof useHostAccess>) 
   );
 }
 
-/** The Apple Music section's access row: one grant covers artist art and animated artwork. */
 export function AppleMusicIntegration() {
   return <HostAccessValue {...useAppleAccess()} />;
 }
 
-/** The Apple Music section's switches. Neither needs an Apple Music account. */
 export function AppleMusicToggles() {
   const { artistArt, motion, setArtistArt, setMotion } = useAppleSettings();
   return (
@@ -63,15 +60,11 @@ export function AppleMusicToggles() {
   );
 }
 
-/**
- * The lyric sources a page can't ask itself (KuGou, Genius…), as in the Lyrics
- * dialog.
- */
+const LYRIC_ONLY_ORIGINS = LYRIC_EXTENSION_ORIGINS.filter((o) => !APPLE_ORIGINS.includes(o));
 export function LyricSourcesAccess() {
-  return <HostAccessValue {...useHostAccess(LYRIC_EXTENSION_ORIGINS)} />;
+  return <HostAccessValue {...useHostAccess(LYRIC_ONLY_ORIGINS)} />;
 }
 
-/** The Spotify row's words and button (SpotifyLibraryScreen's states). */
 export function SpotifyIntegration() {
   const auth = useSpotifyAuth();
   const connect = useSetSpotifyConnected();
@@ -150,7 +143,6 @@ export function Toggle({ label, detail, checked, onChange }: { label: string; de
   );
 }
 
-/** Spotify Canvas behind the lyrics; only offered once signed in to Spotify. */
 export function CanvasToggle() {
   const auth = useSpotifyAuth();
   const canvas = useSpotifySettings((s) => s.canvas);
@@ -180,7 +172,6 @@ const STATUSES: { value: DiscordPresenceOptions['status']; label: string }[] = [
   { value: 'invisible', label: 'Invisible' },
 ];
 
-/** Discord presence: opt-in, with the one-line warning, then how the card reads. */
 export function DiscordSettings() {
   const status = useDiscord();
   const setEnabled = useDiscordEnabled();
@@ -207,7 +198,7 @@ export function DiscordSettings() {
               <span>Name</span>
               <input
                 className={settingsUi.input}
-                placeholder="aveu"
+                placeholder="daze"
                 value={options.activityName}
                 onChange={(e) => set({ activityName: e.currentTarget.value })}
               />
@@ -234,13 +225,13 @@ export function DiscordSettings() {
                 />
               </label>
             )}
-            <Toggle label="aveu button" checked={options.button2Visible} onChange={(v) => set({ button2Visible: v })} />
+            <Toggle label="daze button" checked={options.button2Visible} onChange={(v) => set({ button2Visible: v })} />
             {options.button2Visible && (
               <label className={settingsUi.controlRow}>
-                <span>aveu button text</span>
+                <span>daze button text</span>
                 <input
                   className={settingsUi.input}
-                  placeholder="Visit aveu"
+                  placeholder="Visit daze"
                   value={options.button2Text}
                   onChange={(e) => set({ button2Text: e.currentTarget.value })}
                 />

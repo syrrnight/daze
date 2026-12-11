@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { ServerClock } from './clock';
 import { cleanCode, inviteUrl, parseInvite } from './invite';
 import { EMPTY_PLAYBACK, type PartyMember, type PartyQueue, type PartyTrack } from './models';
+import { DEFAULT_SERVER, PartyError, RENDER_FALLBACK_SERVER, partyServerCandidates, requestWithFallback } from './listenTogether';
 import { autoplaySupplierId, detectSingleMove, partyQueueIndexOf, partyUpcomingAfter } from './queueReading';
 
-// ServerClockTest.kt, case for case.
+afterEach(() => vi.unstubAllGlobals());
+
 describe('ServerClock', () => {
   let now = 1_000;
   const clock = () => new ServerClock(() => now);
@@ -65,7 +68,6 @@ const t = (videoId: string, fromAutoplay = false): PartyTrack => ({
 });
 
 describe('party queue reading', () => {
-  // The queue keeps history, so the playing track can be in it twice (the duplicate-track fix).
   const queue: PartyQueue = { seq: 3, index: 3, items: [t('a'), t('b'), t('c'), t('a'), t('d')] };
 
   it('trusts the state frame’s index when it names the track', () => {
@@ -113,14 +115,50 @@ describe('AutoPlay supplier', () => {
 
 describe('invites', () => {
   it('reads both link shapes and normalises the code', () => {
-    expect(parseInvite('aveu://party/ab12cd')).toEqual({ code: 'AB12CD', serverUrl: null });
-    expect(parseInvite('aveu://party/AB12CD?server=jam.example.com')).toEqual({ code: 'AB12CD', serverUrl: 'https://jam.example.com' });
+    expect(parseInvite('https://daze.icu/invite/ab12cd')).toEqual({ code: 'AB12CD', serverUrl: null });
+    expect(parseInvite('daze://party/AB12CD?server=jam.example.com')).toEqual({ code: 'AB12CD', serverUrl: 'https://jam.example.com' });
     expect(parseInvite('https://example.com/nope')).toBeNull();
     expect(cleanCode(' ab-12 cd ')).toBe('AB12CD');
   });
 
-  it('builds aveu app links for default and custom servers', () => {
-    expect(inviteUrl('ab12cd', null)).toBe('aveu://party/AB12CD');
-    expect(inviteUrl('AB12CD', 'https://jam.example.com/')).toBe('aveu://party/AB12CD?server=https%3A%2F%2Fjam.example.com');
+  it('links to a custom server’s own invite page', () => {
+    expect(inviteUrl('ab12cd', null)).toBe('https://daze.icu/invite/AB12CD');
+    expect(inviteUrl('AB12CD', 'https://jam.example.com/')).toBe('https://jam.example.com/invite/AB12CD');
+  });
+});
+
+describe('party server fallback', () => {
+  it('tries the selected server, Cloudflare, then Render without duplicates', () => {
+    expect(partyServerCandidates('https://custom.example.com/')).toEqual([
+      'https://custom.example.com', DEFAULT_SERVER, RENDER_FALLBACK_SERVER,
+    ]);
+    expect(partyServerCandidates(DEFAULT_SERVER)).toEqual([DEFAULT_SERVER, RENDER_FALLBACK_SERVER]);
+  });
+
+  it('moves to Render after a primary server error and returns the winning endpoint', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      return url.startsWith('https://primary.example')
+        ? new Response(JSON.stringify({ error: 'unavailable', message: 'down' }), { status: 503 })
+        : new Response(JSON.stringify({ code: 'ABC123' }), { status: 201 });
+    });
+    const result = await requestWithFallback<{ code: string }>(
+      ['https://primary.example', 'https://render.example'], '/api/parties', { method: 'POST' },
+    );
+    expect(result).toEqual({ server: 'https://render.example', value: { code: 'ABC123' } });
+    expect(calls).toEqual(['https://primary.example/api/parties', 'https://render.example/api/parties']);
+  });
+
+  it('does not fail over on an authentication rejection', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return new Response(JSON.stringify({ error: 'unauthorized', message: 'sign in' }), { status: 401 });
+    });
+    await expect(requestWithFallback(['https://primary.example', 'https://render.example'], '/api/parties', {}))
+      .rejects.toBeInstanceOf(PartyError);
+    expect(calls).toEqual(['https://primary.example/api/parties']);
   });
 });

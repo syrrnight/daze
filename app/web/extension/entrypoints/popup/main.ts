@@ -1,6 +1,4 @@
 import './style.css';
-import '../../lib/page-wallpaper';
-import { hasAttestationConsent, requestAttestationConsent } from '../../lib/amoConsent';
 import {
   BRIDGE_CHANNEL,
   BRIDGE_PROTOCOL,
@@ -11,12 +9,10 @@ import {
   type DiscordState,
   type SpotifyAuthState,
   type YtAuthState,
-} from '@aveu/shared/bridge';
+} from '@daze/shared/bridge';
 
 declare const __SITE_ORIGINS__: string[];
-declare const __AMO_BUILD__: boolean;
 
-/** The popup asks the background, like the page does, so both see one state. */
 async function call<M extends BridgeMethod>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>> {
   const response = (await browser.runtime.sendMessage({
     channel: BRIDGE_CHANNEL,
@@ -43,11 +39,9 @@ function simpleRow(name: string, detail: string): HTMLLIElement {
   return row;
 }
 
-/** YouTube Music: who requests act as, and the way to stop (or start) using that session. */
 function youtubeRow(state: YtAuthState | null, refresh: (state: YtAuthState) => void): HTMLLIElement {
   if (!state) return simpleRow('YouTube Music', 'Checking…');
   const row = el('li', 'row account');
-  // A grey disc until there's a picture; an <img> without a src can draw a broken-image glyph.
   let avatar: HTMLElement = el('span', 'avatar');
   const who = el('span', 'who');
   let action: HTMLElement;
@@ -63,7 +57,6 @@ function youtubeRow(state: YtAuthState | null, refresh: (state: YtAuthState) => 
     if (state.problem) detail.title = state.problem;
     who.append(el('span', 'title', 'YouTube Music'), detail);
     if (state.connected) {
-      // Signed in, but the account couldn't be read: say why, and offer another try.
       action = el('button', 'action', 'Retry');
       action.onclick = () => void call('yt.authState', { refresh: true }).then(refresh);
     } else {
@@ -80,7 +73,7 @@ function youtubeRow(state: YtAuthState | null, refresh: (state: YtAuthState) => 
     }
     who.append(el('span', 'title', state.active.name), el('span', 'detail', state.active.handle ?? 'YouTube Music'));
     action = el('button', 'action', 'Disconnect');
-    action.title = 'Stop using this account in aveu. You stay signed in to YouTube.';
+    action.title = 'Stop using this account in daze. You stay signed in to YouTube.';
     action.onclick = () => void call('yt.setConnected', { connected: false }).then(refresh);
   }
   row.append(avatar, who, action);
@@ -91,7 +84,6 @@ function youtubeRow(state: YtAuthState | null, refresh: (state: YtAuthState) => 
   return row;
 }
 
-/** A connected account's picture, or a grey disc. */
 function avatarOf(url: string | null | undefined): HTMLElement {
   if (!url) return el('span', 'avatar');
   const image = el('img', 'avatar');
@@ -108,7 +100,6 @@ function button(text: string, onClick: () => void, title?: string): HTMLElement 
   return action;
 }
 
-/** Spotify: the browser's open.spotify.com session, as for YouTube. */
 function spotifyRow(state: SpotifyAuthState | null): HTMLLIElement {
   if (!state) return simpleRow('Spotify', 'Checking…');
   const row = el('li', 'row account');
@@ -130,14 +121,13 @@ function spotifyRow(state: SpotifyAuthState | null): HTMLLIElement {
     action = button(
       'Disconnect',
       () => void call('spotify.setConnected', { connected: false }).then(setSpotify),
-      'Stop using this account in aveu. You stay signed in to Spotify.',
+      'Stop using this account in daze. You stay signed in to Spotify.',
     );
   }
   row.append(avatarOf(state.user?.avatarUrl), who, action);
   return row;
 }
 
-/** Discord: connect on the extension's own page; presence itself is switched on in the web player. */
 function discordRow(state: DiscordState | null): HTMLLIElement | null {
   if (state && !state.available) return null;
   if (!state) return simpleRow('Discord', 'Checking…');
@@ -198,21 +188,9 @@ document.getElementById('version')!.textContent = `v${browser.runtime.getManifes
 const site = document.getElementById('site') as HTMLAnchorElement;
 site.href = __SITE_ORIGINS__[0] ?? '#';
 
-if (__AMO_BUILD__) {
-  const row = el('li', 'row problem');
-  const title = el('p', 'title', 'YouTube Music playback');
-  const details = el('p', 'detail', 'For longer playback, YouTube verifies your browser. Firefox lets you decide whether to share technical browser data with YouTube.');
-  const allow = button('Allow playback verification', () => {
-    void requestAttestationConsent().then((granted) => { allow.hidden = granted; });
-  });
-  row.append(title, details, allow);
-  list.replaceChildren(row);
-  void hasAttestationConsent().then((granted) => { allow.hidden = granted; });
-} else {
-  render();
-  call('yt.authState', {})
-    .then(setYoutube)
-    .catch(() => list.replaceChildren(simpleRow('YouTube Music', 'Couldn’t read the session')));
-  call('spotify.authState', {}).then(setSpotify).catch(() => undefined);
-  call('discord.state', {}).then(setDiscord).catch(() => undefined);
-}
+render();
+call('yt.authState', {})
+  .then(setYoutube)
+  .catch(() => list.replaceChildren(simpleRow('YouTube Music', 'Couldn’t read the session')));
+call('spotify.authState', {}).then(setSpotify).catch(() => undefined);
+call('discord.state', {}).then(setDiscord).catch(() => undefined);

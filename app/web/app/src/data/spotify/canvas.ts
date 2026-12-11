@@ -5,10 +5,10 @@ import { persist } from 'zustand/middleware';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { usePlayer } from '@/state/player';
 import { fetchCanvas } from './api';
+import { useCommunityCanvas } from '@/data/communityCanvas';
 
-/** Spotify settings kept by this page: whether to show Canvas at all. */
 export const useSpotifySettings = create<{ canvas: boolean; setCanvas: (on: boolean) => void }>()(
-  persist((set) => ({ canvas: true, setCanvas: (canvas) => set({ canvas }) }), { name: 'aveu:spotify', version: 1 }),
+  persist((set) => ({ canvas: true, setCanvas: (canvas) => set({ canvas }) }), { name: 'daze:spotify', version: 1 }),
 );
 
 const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -22,22 +22,23 @@ export function useReducedMotion(): boolean {
   );
 }
 
-/** Save-Data, or a cellular link where the browser says so (Network Information API, Chromium only). */
 export function metered(): boolean {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string } }).connection;
   return !!connection?.saveData || connection?.type === 'cellular';
 }
 
-/**
- * The playing track's Canvas: looked up only when it can be
- * shown — signed in to Spotify, the setting on, no reduced motion, and not on
- * a metered connection — and only once per track.
- */
 export function useCanvas(): string | null {
   const signedIn = useSpotifySignedIn();
   const enabled = useSpotifySettings((s) => s.canvas);
   const still = useReducedMotion();
   const track = usePlayer((s) => s.nowPlaying);
+  const community = useCommunityCanvas(
+    'song',
+    track?.videoId,
+    enabled && !still && !metered(),
+    track?.title ?? '',
+    track?.artist ?? '',
+  );
   const allowed = signedIn && enabled && !still && !metered();
   const query = useQuery({
     queryKey: ['spotify', 'data', 'canvas', track?.videoId ?? ''],
@@ -47,5 +48,5 @@ export function useCanvas(): string | null {
     gcTime: 30 * 60_000,
     retry: false,
   });
-  return allowed && track ? (query.data ?? null) : null;
+  return community ?? (allowed && track ? (query.data ?? null) : null);
 }

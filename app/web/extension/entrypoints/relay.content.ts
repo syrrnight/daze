@@ -6,21 +6,10 @@ import {
   type BridgeEvent,
   type BridgeEventMessage,
   type BridgeResponse,
-} from '@aveu/shared/bridge';
+} from '@daze/shared/bridge';
 
-/** How long a dropped event port waits before reconnecting, while the page is visible. */
 const RECONNECT_MS = 2000;
-declare const __AMO_BUILD__: boolean;
 
-/**
- * Firefox has no externally_connectable for web pages, so this relays the
- * page's window messages to the background and posts the answers back.
- * Chromium builds leave it out. `matches` is replaced with the
- * site origins by the manifest hook in wxt.config.ts.
- *
- * It also holds the event port and forwards each push to the page, which is
- * the relay's half of `Bridge.subscribe`.
- */
 export default defineContentScript({
   matches: ['http://localhost/*'],
   include: ['firefox'],
@@ -37,8 +26,6 @@ export default defineContentScript({
           window.postMessage(errorResponse(request.id, 'internal', String(error)), location.origin),
         );
     });
-
-    if (__AMO_BUILD__) return;
 
     let port: Browser.runtime.Port | null = null;
     const connect = () => {

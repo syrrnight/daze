@@ -14,15 +14,11 @@ const toggle = 'flex min-w-0 flex-1 cursor-pointer items-center gap-2.5';
 const checkbox = 'size-4 accent-key';
 const moveButton = 'grid size-[26px] place-items-center rounded-[6px] text-secondary enabled:hover:bg-quaternary disabled:opacity-30';
 
-/**
- * Lyric providers, as the desktop's settings have them: switch each on or
- * off, put them in order, and prefer syllable timing. Plus the one thing only
- * the web needs: letting the extension reach the hosts a page can't.
- */
 export function LyricsSettings({ onClose }: { onClose: () => void }) {
-  const { order, disabled, preferSyllables, setEnabled, move, setPreferSyllables, reset } =
+  const { order, disabled, preferSyllables, paxsenixKey, setEnabled, move, setPreferSyllables, setPaxsenixKey, reset } =
     useLyricsSettings();
   const [granted, setGranted] = useState<string[] | null>(null);
+  const [key, setKey] = useState(paxsenixKey);
 
   useEffect(() => {
     const check = () =>
@@ -43,7 +39,6 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
   const missing = granted ? EXTENSION_ORIGINS.filter((o) => !granted.includes(o)) : [];
 
   return createPortal(
-    // A modal (report §8): scrim, 14px card radius, fade with a slight zoom, 30px close circle.
     <div className="fixed inset-0 z-(--z-modal) grid animate-fade place-items-center bg-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         className="flex max-h-[min(720px,calc(100vh-48px))] w-[min(520px,calc(100vw-32px))] animate-zoom flex-col rounded-[14px] bg-page shadow-glass"
@@ -97,19 +92,31 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
 
           <h3 className={section}>Extension access</h3>
           {granted === null ? (
-            <p className={note}>KuGou and Genius need the aveu extension.</p>
+            <p className={note}>KuGou, Musixmatch, Genius and PaxSenix need the daze extension.</p>
           ) : missing.length ? (
             <div className="flex items-center gap-3">
               <p className={note}>
-                KuGou and Genius don’t let web pages ask them directly. Allow the extension to, once.
+                KuGou, Musixmatch, Genius and PaxSenix don’t let web pages ask them directly. Allow the extension to,
+                once.
               </p>
-              <button className="flex-none rounded-[14px] bg-key px-3.5 py-1.5 type-callout-emphasized text-white" onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins: missing })}>
+              <button className="flex-none rounded-[14px] bg-key-bg px-3.5 py-1.5 type-callout-emphasized text-white" onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins: missing })}>
                 Allow
               </button>
             </div>
           ) : (
             <p className={note}>All providers are reachable.</p>
           )}
+
+          <h3 className={section}>PaxSenix key</h3>
+          <input
+            className="w-full rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary"
+            type="password"
+            placeholder="For PaxSenix: Spotify and Musixmatch"
+            value={key}
+            onChange={(e) => setKey(e.currentTarget.value)}
+            onBlur={() => setPaxsenixKey(key)}
+            autoComplete="off"
+          />
 
           <button className="mt-[18px] type-callout-emphasized text-key" onClick={reset}>
             Restore Defaults

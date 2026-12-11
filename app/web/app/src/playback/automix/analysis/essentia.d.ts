@@ -1,8 +1,5 @@
-// From AutoMix (https://github.com/heydavidf/automix), Copyright (C) 2026 David Finnegan.
-// AGPL-3.0-only: see the repository third-party notices.
-
+// SPDX-License-Identifier: AGPL-3.0-only
 declare module 'essentia.js/dist/essentia-wasm.es.js' {
-  /** Emscripten Module object; WASM is embedded base64 and instantiates async. */
   export const EssentiaWASM: {
     calledRun?: boolean;
     onRuntimeInitialized?: () => void;

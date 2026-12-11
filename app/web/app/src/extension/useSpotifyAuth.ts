@@ -1,14 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import type { DetectedExtension, SpotifyAuthState } from '@aveu/shared/bridge';
+import type { DetectedExtension, SpotifyAuthState } from '@daze/shared/bridge';
 import { queryClient } from '@/lib/queryClient';
 import { extensionQueryKey, useExtension } from './useExtension';
-
-/**
- * The browser's Spotify session as the extension reports it:
- * a name and a picture, never the cookie or a token. Kept current like the
- * YouTube one: a read on start, the extension's pushes, a re-read on focus.
- */
 
 export const spotifyAuthQueryKey = ['spotify', 'auth'] as const;
 
@@ -23,7 +17,6 @@ const supported = (extension: DetectedExtension | null) => !!extension?.info.cap
 function adopt(state: SpotifyAuthState): void {
   const before = queryClient.getQueryData<SpotifyAuthState>(spotifyAuthQueryKey);
   queryClient.setQueryData(spotifyAuthQueryKey, state);
-  // Another account, or none: every list read as the old one goes.
   if (before && (before.signedIn !== state.signedIn || before.user?.name !== state.user?.name)) {
     void queryClient.resetQueries({ queryKey: ['spotify', 'data'] });
   }
@@ -64,7 +57,6 @@ export function useSpotifyAuth(): SpotifyAuthStatus {
   return { state: 'ready', auth: query.data ?? SIGNED_OUT };
 }
 
-/** True once Spotify requests will be made as the user. */
 export function useSpotifySignedIn(): boolean {
   const status = useSpotifyAuth();
   return status.state === 'ready' && status.auth.signedIn;

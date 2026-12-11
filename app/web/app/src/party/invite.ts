@@ -1,11 +1,6 @@
-/**
- * aveu party invites use the app link `aveu://party/<CODE>` and optionally
- * `?server=<custom server>` when the room uses a custom relay.
- */
-
+export const INVITE_ORIGIN = 'https://daze.icu';
 export const CODE_LENGTH = 6;
 
-/** Letters and digits only, upper case; null unless it's six of them. */
 export function cleanCode(raw: string): string | null {
   const cleaned = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   return cleaned.length === CODE_LENGTH ? cleaned : null;
@@ -30,16 +25,17 @@ export function parseInvite(value: string): { code: string; serverUrl: string | 
     return null;
   }
   const server = sanitizeServerUrl(url.searchParams.get('server'));
-  if (url.protocol === 'aveu:' && url.host.toLowerCase() === 'party') {
+  if (url.protocol === 'daze:' && url.host.toLowerCase() === 'party') {
     const code = cleanCode(url.pathname.replace(/^\/+|\/+$/g, '') || url.searchParams.get('code') || '');
     return code ? { code, serverUrl: server } : null;
   }
+  const match = url.pathname.match(/^\/invite\/([A-Za-z0-9]{6})$/);
+  if ((url.protocol === 'https:' || url.protocol === 'http:') && match) return { code: match[1]!.toUpperCase(), serverUrl: server };
   return null;
 }
 
-/** The link to share between aveu clients. */
 export function inviteUrl(code: string, customServer: string | null): string {
   const base = customServer?.trim().replace(/\/+$/, '');
-  const suffix = base ? `?server=${encodeURIComponent(base)}` : '';
-  return `aveu://party/${code.toUpperCase()}${suffix}`;
+  const origin = base && base.toLowerCase() !== INVITE_ORIGIN ? base : INVITE_ORIGIN;
+  return `${origin}/invite/${code.toUpperCase()}`;
 }

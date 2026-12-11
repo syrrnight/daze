@@ -2,12 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // The extension trusts https://web.daze.icu only (web/extension/site.config.ts),
+      // so the Pages address goes there before anything loads, keeping its path and query.
+      if (location.hostname === 'daze.pages.dev') location.replace('https://web.daze.icu' + location.pathname + location.search + location.hash);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f1f1f" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <title>aveu</title>
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbf8f9" />
+    <title>daze Web Player — YouTube Music in your browser</title>
+    <meta name="description" content="Play YouTube Music in your browser with daze: synced lyrics, Listen Together, Spotify playlists and Discord status. Free and open source." />
+    <link rel="canonical" href="https://web.daze.icu/" />
+    <meta property="og:site_name" content="daze" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://web.daze.icu/" />
+    <meta property="og:title" content="daze Web Player" />
+    <meta property="og:description" content="Play YouTube Music in your browser with daze: synced lyrics, Listen Together, Spotify playlists and Discord status. Free and open source." />
+    <meta property="og:image" content="https://daze.icu/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="daze Web Player" />
+    <meta name="twitter:description" content="Play YouTube Music in your browser with daze: synced lyrics, Listen Together, Spotify playlists and Discord status. Free and open source." />
+    <meta name="twitter:image" content="https://daze.icu/og-image.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="https://daze.icu/ambient.css" />
+    <!-- DM Sans is the app's typeface (web/docs/apple-music-dom.md, "Font"). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

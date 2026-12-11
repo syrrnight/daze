@@ -3,12 +3,6 @@ import { getBridge } from '@/extension/bridge';
 import { ensureYtAuth, identityOf, noteMusicIdentity } from '@/extension/useYtAuth';
 import { trackLog } from '../trackLog';
 
-/**
- * The page's YouTube.js instance is created on first use because the library
- * is large. All of its requests leave from the browser itself; the
- * extension's declarativeNetRequest rules supply the YouTube headers
- * (web/extension/lib/rules.ts).
- */
 let instance: Promise<Innertube> | null = null;
 
 export function getInnertube(): Promise<Innertube> {
@@ -19,20 +13,11 @@ export function getInnertube(): Promise<Innertube> {
   return instance;
 }
 
-/**
- * A second instance for signed-in requests. Its InnerTube calls
- * go through the extension (`yt.fetch` with `auth`), which adds the user's
- * session; everything else (the session bootstrap, the player script) loads
- * like the anonymous instance's. The page never holds a cookie, so YouTube.js
- * is told it is signed in rather than given one.
- */
 let signedInstance: Promise<Innertube> | null = null;
 
 export function getSignedInnertube(): Promise<Innertube> {
   signedInstance ??= create(signedFetch).then(
     (yt) => {
-      // Lifts YouTube.js's "must be signed in" checks (library pages). With
-      // no cookie and no OAuth token it adds no credentials of its own.
       yt.session.logged_in = true;
       return yt;
     },
@@ -44,73 +29,16 @@ export function getSignedInnertube(): Promise<Innertube> {
   return signedInstance;
 }
 
-/** The instance browse requests should use: signed in when the user is, anonymous otherwise. */
 export async function getMusicClient(): Promise<Innertube> {
   const auth = await ensureYtAuth().catch(() => null);
-  // A failed auth read browses anonymously, and says so, so the answer that
-  // does come later reloads what was read meanwhile (useYtAuth.adopt).
   noteMusicIdentity(auth ? identityOf(auth) : 'anonymous');
   return auth?.signedIn ? getSignedInnertube() : getInnertube();
 }
 
-/** The Android Music version YouTube currently serves timed lyrics to. */
-const ANDROID_MUSIC_VERSION = '7.21.50';
-
-/**
- * YouTube Music only serves its timed lyrics to the phone app: the web client
- * is answered with the plain description shelf. youtubei.js's own
- * `YTMUSIC_ANDROID` client is pinned to 5.34.51, which YouTube now rejects, so
- * this asks with a current Android Music context instead.
- *
- * Everything but the client context is the library's own simple request (see
- * [simpleRequestFetch]); the body carries the client name and version because
- * the extension strips the headers that would otherwise say the same thing.
- */
-export async function browseAsAndroidMusic(yt: Innertube, browseId: string): Promise<unknown> {
-  const session = yt.session;
-  const context = {
-    ...session.context,
-    client: {
-      ...session.context.client,
-      clientName: 'ANDROID_MUSIC',
-      clientVersion: ANDROID_MUSIC_VERSION,
-      clientFormFactor: 'SMALL_FORM_FACTOR',
-      androidSdkVersion: 33,
-      osName: 'Android',
-      osVersion: '13',
-      platform: 'MOBILE',
-      userAgent: `com.google.android.apps.youtube.music/${ANDROID_MUSIC_VERSION} (Linux; U; Android 13) gzip`,
-    },
-  };
-  delete context.client.configInfo;
-  delete context.client.browserName;
-  delete context.client.browserVersion;
-
-  const response = await simpleRequestFetch(
-    `https://music.youtube.com/youtubei/v1/browse?alt=json&prettyPrint=false&key=${encodeURIComponent(session.api_key)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ context, browseId }),
-    },
-  );
-  if (!response.ok) throw new Error(`YouTube Music browse failed: ${response.status}`);
-  return response.json();
-}
-
 const YOUTUBE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtube.com']);
 
-/** Headers a page may send without triggering a CORS preflight. */
 const SAFELISTED = new Set(['accept', 'accept-language', 'content-language']);
 
-/**
- * youtubei answers CORS preflights with 400,
- * so InnerTube calls must be "simple" requests: a text/plain body and no
- * custom headers. youtubei parses the JSON body regardless of the declared
- * type, and everything the dropped headers carried (client name and version,
- * visitor data) is also in the body's `context.client`. Origin, Referer and
- * X-Origin are added by the extension's rule.
- */
 async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : null;
   const url = new URL(request ? request.url : input.toString());
@@ -137,7 +65,6 @@ async function simpleRequestFetch(input: RequestInfo | URL, init?: RequestInit):
     headers,
     body: body ?? null,
     signal: init?.signal ?? request?.signal ?? null,
-    // Anonymous: the user's YouTube cookies never ride along on page requests.
     credentials: 'omit',
   });
 }
@@ -150,14 +77,13 @@ function decodeBase64(base64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 }
 
-/** InnerTube calls through the extension, signed as the chosen channel; the rest as simpleRequestFetch. */
 async function signedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = input instanceof Request ? input : null;
   const url = new URL(request ? request.url : input.toString());
   if (!isInnertubeCall(url)) return simpleRequestFetch(input, init);
 
   const bridge = getBridge();
-  if (!bridge) throw new Error('Signed-in requests need the aveu extension');
+  if (!bridge) throw new Error('Signed-in requests need the daze extension');
   const method = (init?.method ?? request?.method ?? 'GET').toUpperCase() as 'GET' | 'POST';
   const headers: Record<string, string> = {};
   new Headers(init?.headers ?? request?.headers).forEach((value, key) => (headers[key] = value));
@@ -190,8 +116,6 @@ async function create(fetch: typeof globalThis.fetch = simpleRequestFetch): Prom
   const started = performance.now();
   const { Innertube, Platform, UniversalCache } = await import('youtubei.js/web');
 
-  // Runs the player's signature and n-parameter functions, which YouTube.js
-  // extracts from YouTube's player script (as Kira does).
   Platform.shim.eval = async (data: Types.BuildScriptResult, env: Record<string, Types.VMPrimative>) => {
     const properties: string[] = [];
     if (env.n) properties.push(`n: exportedVars.nFunction(${JSON.stringify(env.n)})`);
@@ -213,9 +137,6 @@ async function create(fetch: typeof globalThis.fetch = simpleRequestFetch): Prom
     );
     return yt;
   } catch (error) {
-    // YouTube.js falls back to a locally generated session when /sw.js_data
-    // fails on the very first run, and those sessions fail playback later.
-    // Dropping its cache makes the next start retry for real (Kira does this).
     if (firstRun) indexedDB.deleteDatabase('youtubei.js');
     trackLog.e(`InnerTube failed to start: ${String(error)}`);
     throw error;

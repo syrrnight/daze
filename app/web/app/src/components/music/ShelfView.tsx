@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrangeLayout } from '@/components/ArrangeLayout';
 import { PrefetchLink } from '@/components/PrefetchLink';
 import { shelfHeader, shelfKinds, shelfList, shelfSection, type ShelfKind } from '@/components/shelf';
 import type { MusicItem, Shelf, Track } from '@/data/music/types';
@@ -8,7 +9,6 @@ import { browseHref } from './links';
 import { CircleLockup, SquareLockup, TrackLockup, VideoLockup } from './Lockups';
 import { playList } from './play';
 
-// Arrow buttons (report §2): 28×52 glass pills, only ≥1000px, shown on shelf hover.
 const arrow =
   'absolute top-1/2 z-3 hidden h-13 w-7 -translate-y-1/2 place-items-center rounded-pill bg-thin-material text-secondary opacity-0 transition-[opacity,background-color,color] duration-(--duration-arrow) ease-linear [backdrop-filter:saturate(180%)_blur(60px)] hover:text-primary disabled:pointer-events-none lg:grid lg:enabled:group-hover/shelf:opacity-100';
 
@@ -25,10 +25,6 @@ function renderItem(shelf: Shelf, item: MusicItem): ReactNode {
   }
 }
 
-/**
- * A shelf's scrolling row with Apple's hover arrows (report §2), around any
- * list items: the shelves below, and the artist page's Top Songs.
- */
 export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
@@ -48,7 +44,6 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
     return () => observer.disconnect();
   }, [measure]);
 
-  /** Pages by one viewport of columns, as Apple's arrows do. */
   const page = (direction: 1 | -1) => {
     const el = list.current;
     if (!el) return;
@@ -81,7 +76,6 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
   );
 }
 
-/** A shelf's title, a link with a chevron when there's a page behind it. */
 function ShelfTitle({ title, to }: { title: string; to?: string | null }) {
   return (
     <div className={shelfHeader}>
@@ -112,10 +106,6 @@ export const trackItem = (track: Track): MusicItem => ({
   explicit: track.explicit,
 });
 
-/**
- * Songs in four rows, as the phone's Top Songs and Recently Played: any one
- * plays the whole shelf from there.
- */
 export function TrackShelf({ title, to, tracks, source }: { title: string; to?: string | null; tracks: Track[]; source: QueueSource }) {
   return (
     <section className={shelfSection} aria-label={title}>
@@ -131,7 +121,6 @@ export function TrackShelf({ title, to, tracks, source }: { title: string; to?: 
   );
 }
 
-/** A titled horizontal shelf (report §2): grid columns per breakpoint, scroll-snap, hover arrows. */
 export function ShelfView({ shelf }: { shelf: Shelf }) {
   return (
     <section className={shelfSection} aria-label={shelf.title}>
@@ -145,13 +134,19 @@ export function ShelfView({ shelf }: { shelf: Shelf }) {
   );
 }
 
-/** Shelves in order, each its own section. */
-export function Shelves({ shelves }: { shelves: Shelf[] }) {
+export function shelfLayoutId(shelf: Shelf): string {
+  return shelf.seeAll?.browseId ? `${shelf.layout}:${shelf.seeAll.browseId}` : `${shelf.layout}:${shelf.title.toLocaleLowerCase()}`;
+}
+
+export function Shelves({ shelves, layoutKey = 'shelves' }: { shelves: Shelf[]; layoutKey?: string }) {
   return (
-    <>
-      {shelves.map((shelf, i) => (
-        <ShelfView key={`${shelf.title}-${i}`} shelf={shelf} />
-      ))}
-    </>
+    <ArrangeLayout
+      group={layoutKey}
+      items={shelves.map((shelf) => ({
+        id: shelfLayoutId(shelf),
+        label: shelf.title,
+        content: <ShelfView shelf={shelf} />,
+      }))}
+    />
   );
 }

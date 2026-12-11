@@ -4,7 +4,6 @@ import app.daze.night.ui.icons.SfIcons
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import app.daze.night.sharedui.resources.*
-import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -30,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -46,11 +46,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.daze.night.ui.haptics.Haptic
 import app.daze.night.ui.haptics.rememberHaptics
+import app.daze.night.ui.components.sfSymbol
+import com.composables.sfsymbols.SfEffectScope
+import com.composables.sfsymbols.SfSymbolEffect
+import com.composables.sfsymbols.SfSymbolIcon
+import com.composables.sfsymbols.SfWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 internal val SCRUBBER_LABEL_LIFT = 9.dp
+
+private val TransportBounce = SfSymbolEffect.Bounce(scope = SfEffectScope.ByLayer)
 
 @Composable
 internal fun PlayerScrubber(
@@ -160,7 +167,7 @@ internal fun TransportRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TransportGlyph(
-            icon = Res.drawable.ic_player_previous,
+            icon = SfIcons.FastRewind,
             contentDescription = stringResource(Res.string.widget_previous),
             size = skipSize,
             touchSize = PLAYER_SKIP_TOUCH_SIZE,
@@ -179,7 +186,7 @@ internal fun TransportRow(
             }
         } else {
             TransportGlyph(
-                icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
+                icon = if (isPlaying) SfIcons.Pause else SfIcons.PlayArrow,
                 contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
                 size = playSize,
                 touchSize = playTouch,
@@ -188,7 +195,7 @@ internal fun TransportRow(
             )
         }
         TransportGlyph(
-            icon = Res.drawable.ic_player_next,
+            icon = SfIcons.FastForward,
             contentDescription = stringResource(Res.string.widget_next),
             size = skipSize,
             touchSize = PLAYER_SKIP_TOUCH_SIZE,
@@ -297,7 +304,7 @@ internal fun CircleGlyph(
 
 @Composable
 private fun TransportGlyph(
-    icon: DrawableResource,
+    icon: ImageVector,
     contentDescription: String,
     size: androidx.compose.ui.unit.Dp,
     touchSize: androidx.compose.ui.unit.Dp = size,
@@ -307,6 +314,9 @@ private fun TransportGlyph(
     heightScale: Float = 1f,
 ) {
     val haptics = rememberHaptics()
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    var trigger by remember { mutableIntStateOf(0) }
+    val symbol = remember(icon) { icon.sfSymbol() }
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.3f,
         label = "transportAlpha",
@@ -314,24 +324,45 @@ private fun TransportGlyph(
     Box(
         modifier = Modifier
             .size(touchSize)
+            .onVisibilityChanged(minFractionVisible = 1f) { visible ->
+                if (visible && enabled && !reduceAnimation) trigger++
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = enabled,
             ) {
                 haptics.play(haptic)
+                if (!reduceAnimation) trigger++
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = contentDescription,
-            tint = Color.White.copy(alpha = alpha),
-            modifier = Modifier
+        Box(
+            Modifier
                 .size(size)
                 .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            if (symbol != null) {
+                SfSymbolIcon(
+                    symbol = symbol,
+                    size = size,
+                    weight = SfWeight.Semibold,
+                    tint = Color.White.copy(alpha = alpha),
+                    effect = if (reduceAnimation) null else TransportBounce,
+                    trigger = trigger,
+                    contentDescription = contentDescription,
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = Color.White.copy(alpha = alpha),
+                    modifier = Modifier.size(size),
+                )
+            }
+        }
     }
 }
 

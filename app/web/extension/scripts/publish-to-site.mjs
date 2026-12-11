@@ -1,15 +1,3 @@
-// Zips the built extension for the site's Extension page and writes the
-// manifest the page checks for updates:
-//
-//   web/app/public/downloads/aveu-extension-chrome (<version>).zip
-//   web/app/public/downloads/aveu-extension-firefox (<version>).zip
-//   web/app/public/downloads/extension.json    { version, builtAt, files }
-//
-// Each zip holds a single folder (aveu-extension-<browser> (<version>)/) rather than
-// loose files, so "Extract here" leaves one tidy folder to load unpacked.
-//
-//   corepack pnpm --dir web/extension package   (builds both, then runs this)
-
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,8 +6,7 @@ import { zipSync } from 'fflate';
 const output = fileURLToPath(new URL('../.output/', import.meta.url));
 const target = fileURLToPath(new URL('../../app/public/downloads/', import.meta.url));
 mkdirSync(target, { recursive: true });
-// Each version's zips are named for it; the previous ones go.
-for (const name of readdirSync(target)) if (/^aveu-extension-.*\.zip$/.test(name)) rmSync(join(target, name));
+for (const name of readdirSync(target)) if (/^daze-extension-.*\.zip$/.test(name)) rmSync(join(target, name));
 
 function filesUnder(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -40,19 +27,14 @@ for (const [browser, folder] of Object.entries(builds)) {
   }
   version = manifest.version;
 
-  // The version in brackets, on the zip and the folder inside it: "aveu-extension-chrome (0.4.3)".
-  const parent = `aveu-extension-${browser} (${manifest.version})`;
   const entries = {};
   for (const file of filesUnder(root)) {
-    entries[`${parent}/${relative(root, file).split(sep).join('/')}`] = readFileSync(file);
+    entries[relative(root, file).split(sep).join('/')] = readFileSync(file);
   }
-  for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
-    entries[`${parent}/${file}`] = readFileSync(new URL(`../../../../${file}`, import.meta.url));
-  }
-  const name = `${parent}.zip`;
+  const name = `daze-extension-${browser}-${manifest.version}.zip`;
   writeFileSync(join(target, name), zipSync(entries, { level: 9 }));
   files[browser] = name;
-  console.log(`${folder} -> app/public/downloads/${name} (${parent}/, v${version})`);
+  console.log(`${folder} -> app/public/downloads/${name} (v${version})`);
 }
 
 writeFileSync(

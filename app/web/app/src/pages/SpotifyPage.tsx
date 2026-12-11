@@ -8,11 +8,6 @@ import { openSpotifySignIn, useRefreshSpotifyAuth, useSetSpotifyConnected, useSp
 import { PlainSkeleton } from '@/skeletons/PageSkeletons';
 import { seeAllGrid } from './pageStyles';
 
-/**
- * The signed-in Spotify account's playlists (SpotifyLibraryScreen): this page
- * is only the way in; a playlist opens as an ordinary playlist page whose
- * songs are matched to YouTube Music.
- */
 export default function SpotifyPage() {
   const extension = useExtension();
   const auth = useSpotifyAuth();
@@ -26,14 +21,14 @@ export default function SpotifyPage() {
     return (
       <>
         <PageHeader title="Spotify" />
-        <EmptyState title="Update the extension" detail="This version of the aveu extension doesn’t include Spotify yet." />
+        <EmptyState title="Update the extension" detail="This version of the daze extension doesn’t include Spotify yet." />
       </>
     );
   }
   const state = auth.auth;
   if (!state.signedIn) {
     const [title, detail, action] = !state.browserSignedIn
-      ? ['Sign in to Spotify', 'aveu uses the Spotify account this browser is signed in to, through the extension.', 'Sign In']
+      ? ['Sign in to Spotify', 'daze uses the Spotify account this browser is signed in to, through the extension.', 'Sign In']
       : !state.connected
         ? ['Spotify is disconnected', 'You’re signed in to Spotify in this browser. Connect to see your playlists here.', 'Connect']
         : ['Couldn’t read your Spotify account', state.problem ?? 'Spotify didn’t answer.', 'Try Again'];

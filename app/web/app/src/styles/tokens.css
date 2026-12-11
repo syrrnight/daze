@@ -1,8 +1,6 @@
 :root {
-  /* ---- Type ------------------------------------------------------------ */
   --font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-  /* font: <weight> <size>/<line-height> (report §10) */
   --header-emphasized: 700 34px / 40px var(--font-family);
   --large-title: 400 26px / 32px var(--font-family);
   --large-title-emphasized: 700 26px / 32px var(--font-family);
@@ -23,7 +21,6 @@
   --caption-2: 500 10px / 13px var(--font-family);
   --footnote: 400 11px / 14px var(--font-family);
 
-  /* ---- Layout ------------------------------------------------------------ */
   --web-navigation-width: 260px;
   --body-gutter: 25px;
   --player-pill-height: 56px;
@@ -32,21 +29,18 @@
   --mobile-top-bar-height: 52px;
   --mini-player-height: 52px;
 
-  /* ---- Radii ------------------------------------------------------------- */
-  --radius-artwork-small: 5px; /* 40px track rows, horizontal lockups */
-  --radius-artwork-medium: 7px; /* square lockups */
-  --radius-artwork-large: 10px; /* album header, editorial cards */
+  --radius-artwork-small: 5px;
+  --radius-artwork-medium: 7px;
+  --radius-artwork-large: 10px;
   --radius-nav-item: 8px;
   --radius-track-row: 6px;
   --radius-pill: 1000px;
 
-  /* ---- Motion ------------------------------------------------------------ */
   --ease-out-panel: cubic-bezier(0.215, 0.61, 0.355, 1);
   --duration-panel: 0.3s;
   --global-transition: opacity 0.1s ease-in;
   --duration-arrow: 0.25s;
 
-  /* ---- z-index ----------------------------------------------------------- */
   --z-default: 1;
   --z-bubbles: 50;
   --z-gpu: 1001;
@@ -54,14 +48,13 @@
   --z-contextual-menus: 9951;
   --z-modal: 10001;
 
-  /* ---- Colour: light ----------------------------------------------------- */
   color-scheme: light;
 
-  --pageBG: #ffffff;
-  --pageBG-rgb: 255, 255, 255;
+  --pageBG: #fbf8f9;
+  --pageBG-rgb: 251, 248, 249;
 
   --systemPrimary: #000000e0;
-  --systemSecondary: #0000008f;
+  --systemSecondary: #000000a6;
   --systemTertiary: #0000007a;
   --systemQuaternary: #0000001a;
   --systemQuinary: #0000000d;
@@ -70,12 +63,12 @@
   --systemSecondary-onDark: #ffffffa3;
   --systemTertiary-onDark: #ffffff66;
 
-  --keyColor: #d60017;
-  --keyColor-rgb: 214, 0, 23;
-  --keyColor-rollover: #a20000;
-  --keyColor-pressed: #bb0000;
-  --keyColorBG: #d60017;
-  --selectionColor: #d60017;
+  --keyColor: #631e3a;
+  --keyColor-rgb: 99, 30, 58;
+  --keyColor-rollover: #581b34;
+  --keyColor-pressed: #4d172d;
+  --keyColorBG: #631e3a;
+  --selectionColor: #631e3a;
   --keyColor-focus-color: rgba(var(--keyColor-rgb), 0.6);
 
   --systemRed: #ff3b30;
@@ -101,7 +94,7 @@
   --systemStandardThickMaterialSover: #f6f6f6b8;
   --systemHeaderMaterialSover: #ffffffcc;
 
-  --navSidebarSelectedState: #3c3c431a;
+  --navSidebarSelectedState: rgba(var(--keyColor-rgb), 0.14);
   --tracklistHoverColor: #0000000f;
   --shelfBG: #0000000d;
   --opaqueShelfBG: #f2f2f2;
@@ -119,11 +112,9 @@
   --contextMenuOverrideTextColor: #ff3b30;
   --nowPlayingBackdropBG: #878787;
 
-  /* Artwork's 0.5px inner stroke (report §1, "Inner stroke"). */
   --containerInnerStroke: #000000;
   --containerInnerStrokeAlpha: 0.1;
 
-  /* Skeleton fill and shimmer highlight. */
   --skeleton-fill: #0000000f;
   --skeleton-shimmer: #ffffff99;
 }
@@ -144,8 +135,8 @@
   :root {
     color-scheme: dark;
 
-    --pageBG: #1f1f1f;
-    --pageBG-rgb: 31, 31, 31;
+    --pageBG: #000000;
+    --pageBG-rgb: 0, 0, 0;
 
     --systemPrimary: #ffffffeb;
     --systemSecondary: #ffffffa3;
@@ -153,12 +144,12 @@
     --systemQuaternary: #ffffff1a;
     --systemQuinary: #ffffff0d;
 
-    --keyColor: #fa586a;
-    --keyColor-rgb: 250, 88, 106;
-    --keyColor-rollover: #ff5f7a;
-    --keyColor-pressed: #ff4661;
-    --keyColorBG: #fa233b;
-    --selectionColor: #c11b2e;
+    --keyColor: #d98aa6;
+    --keyColor-rgb: 217, 138, 166;
+    --keyColor-rollover: #e9a6bd;
+    --keyColor-pressed: #c97894;
+    --keyColorBG: #631e3a;
+    --selectionColor: #631e3a;
 
     --systemRed: #ff453a;
     --systemGreen: #32d74b;
@@ -182,7 +173,6 @@
     --systemStandardThickMaterialSover: #282828b3;
     --systemHeaderMaterialSover: #1e1e1ecc;
 
-    --navSidebarSelectedState: #ffffff0d;
     --tracklistHoverColor: #ffffff0f;
     --shelfBG: #ffffff0d;
     --opaqueShelfBG: #2b2b2b;
@@ -204,7 +194,6 @@
   }
 }
 
-/* Increased contrast: drop the translucency, as Apple's _IC tokens do. */
 @media (prefers-contrast: more) {
   :root {
     --glassMaterialBackground: #f2f2f2;
@@ -222,10 +211,6 @@
   }
 }
 
-/*
- * Artwork tint on album and playlist pages (lib/usePageTint.ts): the page's
- * labels recoloured for the artwork's own background.
- */
 [data-tint='dark'] {
   --systemPrimary: #ffffffeb;
   --systemSecondary: color-mix(in srgb, #ffffff 64%, var(--page-tint));
@@ -253,10 +238,6 @@
   color: var(--systemPrimary);
 }
 
-/*
- * The full-screen player always stands on a dark mesh, so it takes the
- * on-dark colours whatever the page's appearance.
- */
 [data-full-screen] {
   color-scheme: dark;
   --systemPrimary: var(--systemPrimary-onDark);
