@@ -8,6 +8,8 @@ import (
 	"io"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"net/url"
 	"strconv"
 	"strings"
@@ -30,7 +32,9 @@ func NewTidal(settings config.Settings, client *http.Client) *Tidal {
 	if client == nil {
 		client = &http.Client{Timeout: time.Duration(settings.QobuzTimeoutSeconds * float64(time.Second))}
 	}
-	return &Tidal{settings: settings, client: client}
+	t := &Tidal{settings: settings, client: client}
+	t.loadSavedToken()
+	return t
 }
 
 func (t *Tidal) Search(ctx context.Context, query, tier string, limit int) ([]contract.Track, error) {
@@ -377,4 +381,57 @@ func safeTidalVerificationURL(raw, fallback string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), "link.tidal.com") { return fallback }
 	return u.String()
+}
+
+type savedTidalToken struct {
+	AccessToken string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	ExpiresAt int64 `json:"expires_at"`
+	UserID string `json:"user_id,omitempty"`
+}
+
+func (t *Tidal) tokenFilePath() string {
+	return filepath.Join(t.settings.DataDir, "tidal-token.json")
+}
+
+func (t *Tidal) loadSavedToken() {
+	path := t.tokenFilePath()
+	raw, err := os.ReadFile(path)
+	if err != nil { return }
+	var saved savedTidalToken
+	if json.Unmarshal(raw, &saved) != nil || saved.AccessToken == "" { return }
+	t.settings.TidalAccessToken = saved.AccessToken
+	t.settings.TidalRefreshToken = saved.RefreshToken
+	t.settings.TidalTokenExpiresAt = saved.ExpiresAt
+}
+
+// SaveDeviceToken persists OAuth credentials with owner-only filesystem permissions.
+func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
+	if strings.TrimSpace(token.AccessToken) == "" || strings.TrimSpace(token.RefreshToken) == "" {
+		return fmt.Errorf("Tidal returned incomplete credentials")
+	}
+	if token.ExpiresIn <= 0 || token.ExpiresIn > 365*24*60*60 { return fmt.Errorf("invalid Tidal token lifetime") }
+	if strings.TrimSpace(t.settings.DataDir) == "" { return fmt.Errorf("Tidal token storage directory is not configured") }
+	expiresAt := time.Now().Add(time.Duration(token.ExpiresIn)*time.Second).Unix()
+	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:token.UserID}
+	raw, err := json.Marshal(saved)
+	if err != nil { return err }
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	dir := t.settings.DataDir
+	if err := os.MkdirAll(dir, 0700); err != nil { return fmt.Errorf("create Tidal token directory: %w", err) }
+	if err := os.Chmod(dir, 0700); err != nil { return fmt.Errorf("secure Tidal token directory: %w", err) }
+	tmp, err := os.CreateTemp(dir, ".tidal-token-*")
+	if err != nil { return fmt.Errorf("create Tidal token file: %w", err) }
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if err := tmp.Chmod(0600); err != nil { tmp.Close(); return err }
+	if _, err := tmp.Write(raw); err != nil { tmp.Close(); return err }
+	if err := tmp.Sync(); err != nil { tmp.Close(); return err }
+	if err := tmp.Close(); err != nil { return err }
+	if err := os.Rename(tmpName, t.tokenFilePath()); err != nil { return fmt.Errorf("save Tidal token: %w", err) }
+	t.settings.TidalAccessToken = token.AccessToken
+	t.settings.TidalRefreshToken = token.RefreshToken
+	t.settings.TidalTokenExpiresAt = expiresAt
+	return nil
 }
