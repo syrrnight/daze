@@ -284,3 +284,97 @@ func tidalCover(uuid string) string {
 	if uuid == "" { return "" }
 	return "https://resources.tidal.com/images/" + uuid + "/640x640.jpg"
 }
+
+type TidalDeviceAuth struct {
+	DeviceCode string `json:"deviceCode"`
+	UserCode string `json:"userCode"`
+	VerificationURI string `json:"verificationUri"`
+	VerificationURIComplete string `json:"verificationUriComplete"`
+	ExpiresIn int `json:"expiresIn"`
+	Interval int `json:"interval"`
+}
+
+type TidalDeviceToken struct {
+	AccessToken string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
+	TokenType string `json:"token_type"`
+	ExpiresIn int64 `json:"expires_in"`
+	UserID string `json:"user_id"`
+}
+
+// StartDeviceLogin begins Tidal's OAuth device authorization flow.
+func (t *Tidal) StartDeviceLogin(ctx context.Context) (TidalDeviceAuth, error) {
+	endpoint, err := t.authEndpoint("device_authorization")
+	if err != nil { return TidalDeviceAuth{}, err }
+	form := url.Values{"client_id": {t.settings.TidalClientID}, "scope": {"r_usr w_usr w_sub"}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
+	if err != nil { return TidalDeviceAuth{}, err }
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	resp, err := t.client.Do(req)
+	if err != nil { return TidalDeviceAuth{}, fmt.Errorf("Tidal device authorization failed: %w", err) }
+	defer resp.Body.Close()
+	var pending TidalDeviceAuth
+	if resp.StatusCode != http.StatusOK { return pending, fmt.Errorf("Tidal device authorization rejected (HTTP %d)", resp.StatusCode) }
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&pending); err != nil { return pending, fmt.Errorf("invalid Tidal device authorization response") }
+	if pending.DeviceCode == "" || pending.UserCode == "" { return pending, fmt.Errorf("Tidal returned incomplete device authorization") }
+	if pending.ExpiresIn <= 0 || pending.ExpiresIn > 1800 { pending.ExpiresIn = 300 }
+	if pending.Interval < 2 || pending.Interval > 60 { pending.Interval = 2 }
+	pending.VerificationURI = safeTidalVerificationURL(pending.VerificationURI, "https://link.tidal.com")
+	pending.VerificationURIComplete = safeTidalVerificationURL(pending.VerificationURIComplete, "")
+	return pending, nil
+}
+
+// PollDeviceLogin performs one OAuth device-code poll. A nil token means approval is pending.
+func (t *Tidal) PollDeviceLogin(ctx context.Context, deviceCode string) (*TidalDeviceToken, error) {
+	deviceCode = strings.TrimSpace(deviceCode)
+	if deviceCode == "" || len(deviceCode) > 512 { return nil, fmt.Errorf("invalid Tidal device code") }
+	endpoint, err := t.authEndpoint("token")
+	if err != nil { return nil, err }
+	form := url.Values{
+		"client_id": {t.settings.TidalClientID},
+		"client_secret": {t.settings.TidalClientSecret},
+		"device_code": {deviceCode},
+		"grant_type": {"urn:ietf:params:oauth:grant-type:device_code"},
+		"scope": {"r_usr w_usr w_sub"},
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
+	if err != nil { return nil, err }
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+	resp, err := t.client.Do(req)
+	if err != nil { return nil, fmt.Errorf("Tidal device token poll failed: %w", err) }
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil { return nil, err }
+	if resp.StatusCode == http.StatusOK {
+		var token TidalDeviceToken
+		if err := json.Unmarshal(raw, &token); err != nil || token.AccessToken == "" { return nil, fmt.Errorf("invalid Tidal device token response") }
+		return &token, nil
+	}
+	var failure struct { Error string `json:"error"`; SubStatus int `json:"sub_status"` }
+	_ = json.Unmarshal(raw, &failure)
+	switch strings.ToLower(failure.Error) {
+	case "authorization_pending", "slow_down":
+		return nil, nil
+	case "expired_token", "access_denied":
+		return nil, fmt.Errorf("Tidal device authorization %s", strings.ToLower(failure.Error))
+	}
+	if resp.StatusCode == http.StatusBadRequest && failure.SubStatus == 1002 { return nil, nil }
+	return nil, fmt.Errorf("Tidal device token poll rejected (HTTP %d)", resp.StatusCode)
+}
+
+func (t *Tidal) authEndpoint(path string) (string, error) {
+	u, err := url.Parse(strings.TrimRight(t.settings.TidalAuthBaseURL, "/") + "/" + strings.TrimLeft(path, "/"))
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil { return "", fmt.Errorf("invalid Tidal auth URL") }
+	return u.String(), nil
+}
+
+func safeTidalVerificationURL(raw, fallback string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return fallback }
+	if !strings.Contains(raw, "://") { raw = "https://" + raw }
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil { return fallback }
+	return u.String()
+}
