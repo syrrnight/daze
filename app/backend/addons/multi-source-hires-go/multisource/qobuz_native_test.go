@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 )
 
 func TestNativeQobuzSignsRequestsAndFallsBackQuality(t *testing.T) {
@@ -61,4 +64,60 @@ func TestNativeQobuzRequiresCompleteCredentials(t *testing.T) {
 	if got:=NewNativeQobuzResolverFromEnv(nil);got!=nil{
 		t.Fatal("native resolver should not activate without configured account credentials")
 	}
+}
+
+func TestNativeQobuzPasswordLoginAndPrivateTokenPersistence(t *testing.T){
+	path:=filepath.Join(t.TempDir(),"qobuz","token.json")
+	var loginCount int
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		switch r.URL.Path{
+		case "/user/login":
+			loginCount++
+			if r.URL.Query().Get("email")!="user@example.com"{t.Errorf("email not passed to Qobuz")}
+			if r.URL.Query().Get("password")!="5ebe2294ecd0e0f08eab7690d2a6ee69"{t.Errorf("password was not MD5 encoded")}
+			_,_=w.Write([]byte(`{"user_auth_token":"password-token","user":{"id":12345}}`))
+		case "/track/getFileUrl":
+			if r.Header.Get("X-User-Auth-Token")!="password-token"{t.Errorf("new token not used for stream request")}
+			_,_=w.Write([]byte(`{"url":"https://cdn.example/track.flac","format_id":6,"bit_depth":16,"sampling_rate":44.1}`))
+		default:http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	resolver:=&NativeQobuzResolver{BaseURL:server.URL,AppID:"app",AppSecret:"secret",Email:"user@example.com",Password:"secret",TokenFile:path,Client:server.Client()}
+	stream,err:=resolver.Resolve(context.Background(),"qb:42","lossless")
+	if err!=nil{t.Fatal(err)}
+	if stream==nil||stream.URL!="https://cdn.example/track.flac"{t.Fatalf("unexpected stream: %#v",stream)}
+	if loginCount!=1||resolver.Token!="password-token"||resolver.UserID!="12345"{t.Fatalf("password login did not populate account: count=%d resolver=%#v",loginCount,resolver)}
+	info,err:=os.Stat(path);if err!=nil{t.Fatal(err)}
+	if info.Mode().Perm()&0077!=0{t.Fatalf("Qobuz token file is not private: %o",info.Mode().Perm())}
+	loaded:=&NativeQobuzResolver{TokenFile:path};loaded.loadTokenFileLocked()
+	if loaded.Token!="password-token"||loaded.UserID!="12345"{t.Fatalf("token file did not restore credentials: %#v",loaded)}
+}
+
+func TestNativeQobuzRejectsInsecureTokenFile(t *testing.T){
+	path:=filepath.Join(t.TempDir(),"token.json")
+	if err:=os.WriteFile(path,[]byte(`{"user_auth_token":"secret","user_id":"1"}`),0644);err!=nil{t.Fatal(err)}
+	resolver:=&NativeQobuzResolver{TokenFile:path}
+	resolver.loadTokenFileLocked()
+	if resolver.Token!=""||resolver.UserID!=""{t.Fatal("loaded credentials from a group/world-readable token file")}
+}
+
+func TestNativeQobuzRefreshesRejectedTokenWithPassword(t *testing.T){
+	logins:=0
+	server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		switch r.URL.Path{
+		case "/user/login":
+			logins++
+			if r.URL.Query().Get("email")!=""{_,_=w.Write([]byte(`{"user_auth_token":"replacement","user":{"id":99}}`));return}
+			http.Error(w,"expired",http.StatusUnauthorized)
+		case "/track/getFileUrl":
+			if r.Header.Get("X-User-Auth-Token")!="replacement"{t.Errorf("fallback token not used")}
+			_,_=w.Write([]byte(`{"url":"https://cdn.example/track.flac","format_id":6}`))
+		default:http.NotFound(w,r)
+		}
+	}))
+	defer server.Close()
+	resolver:=&NativeQobuzResolver{BaseURL:server.URL,AppID:"app",AppSecret:"secret",UserID:"99",Token:"expired",Email:"user@example.com",PasswordMD5:"5ebe2294ecd0e0f08eab7690d2a6ee69",Client:server.Client(),validatedAt:time.Time{}}
+	if _,err:=resolver.Resolve(context.Background(),"qb:42","lossless");err!=nil{t.Fatal(err)}
+	if logins!=2||resolver.Token!="replacement"{t.Fatalf("expected token rejection then password fallback; got logins=%d token=%q",logins,resolver.Token)}
 }
