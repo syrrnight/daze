@@ -223,13 +223,30 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
 		manifestID := hex.EncodeToString(idBytes[:])
 		h.dashMu.Lock()
 		now := time.Now()
-		for key, entry := range h.dash { if now.After(entry.expires) { delete(h.dash, key) } }
+		var oldestKey string
+		var oldestExpiry time.Time
+		for key, entry := range h.dash {
+			if now.After(entry.expires) { delete(h.dash, key); continue }
+			if oldestKey == "" || entry.expires.Before(oldestExpiry) { oldestKey, oldestExpiry = key, entry.expires }
+		}
+		if len(h.dash) >= 256 && oldestKey != "" { delete(h.dash, oldestKey) }
 		h.dash[manifestID] = dashEntry{content: result.ManifestData, expires: now.Add(5*time.Minute)}
 		h.dashMu.Unlock()
-		result.URL = h.settings.RoutePrefix() + "/dash/" + manifestID + ".mpd"
+		result.URL = h.publicBaseURL(r) + h.settings.RoutePrefix() + "/dash/" + manifestID + ".mpd"
 		result.ManifestData = ""
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+func (h *Handler) publicBaseURL(r *http.Request) string {
+	if base := strings.TrimRight(strings.TrimSpace(h.settings.PublicBaseURL), "/"); base != "" { return base }
+	proto := "http"
+	if r.TLS != nil { proto = "https" }
+	if h.settings.TrustProxyHeaders {
+		if forwarded := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]); strings.EqualFold(forwarded, "https") { proto = "https" }
+		if host := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0]); host != "" { return proto + "://" + host }
+	}
+	return proto + "://" + r.Host
 }
 
 func (h *Handler) dashManifest(w http.ResponseWriter, r *http.Request) {
