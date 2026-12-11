@@ -26,13 +26,19 @@ type Tidal struct {
 	settings config.Settings
 	client *http.Client
 	mu sync.Mutex
+	tokenOK *bool
+	tokenError string
+	tokenCheckedAt time.Time
+	healthLatencyMS float64
+	subscription string
+	userID string
 }
 
 func NewTidal(settings config.Settings, client *http.Client) *Tidal {
 	if client == nil {
 		client = &http.Client{Timeout: time.Duration(settings.QobuzTimeoutSeconds * float64(time.Second))}
 	}
-	t := &Tidal{settings: settings, client: client}
+	t := &Tidal{settings: settings, client: client, userID: strings.TrimSpace(settings.TidalUserID)}
 	t.loadSavedToken()
 	return t
 }
@@ -440,5 +446,85 @@ func (t *Tidal) writeSavedToken(saved savedTidalToken) error {
 	if err := tmp.Sync(); err != nil { tmp.Close(); return err }
 	if err := tmp.Close(); err != nil { return err }
 	if err := os.Rename(tmpName, t.tokenFilePath()); err != nil { return fmt.Errorf("save Tidal token: %w", err) }
+	return nil
+}
+
+type TidalStatus struct {
+	Configured bool `json:"configured"`
+	Healthy bool `json:"healthy"`
+	TokenOK *bool `json:"token_ok"`
+	TokenError string `json:"token_error,omitempty"`
+	TokenCheckedAt *time.Time `json:"token_checked_at,omitempty"`
+	Subscription string `json:"subscription,omitempty"`
+	CountryCode string `json:"country_code,omitempty"`
+	UserID string `json:"user_id,omitempty"`
+	HealthLatencyMS float64 `json:"health_latency_ms,omitempty"`
+}
+
+func (t *Tidal) Status() TidalStatus {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	configured:=t.settings.TidalAccessToken!=""||t.settings.TidalRefreshToken!=""
+	status:=TidalStatus{Configured:configured,Healthy:configured&&(t.tokenOK==nil||*t.tokenOK),TokenOK:t.tokenOK,TokenError:t.tokenError,Subscription:t.subscription,CountryCode:t.settings.TidalCountryCode,UserID:t.userID,HealthLatencyMS:t.healthLatencyMS}
+	if !t.tokenCheckedAt.IsZero(){checked:=t.tokenCheckedAt;status.TokenCheckedAt=&checked}
+	return status
+}
+
+// CheckHealth validates the current OAuth session against Tidal and records account metadata.
+func (t *Tidal) CheckHealth(ctx context.Context) TidalStatus {
+	started:=time.Now()
+	if err:=t.ensureToken(ctx);err!=nil{return t.recordHealthFailure(err,started)}
+	body,status,err:=t.request(ctx,"sessions",nil)
+	if err!=nil{return t.recordHealthFailure(err,started)}
+	if status==http.StatusUnauthorized {
+		if err:=t.refresh(ctx);err!=nil{return t.recordHealthFailure(err,started)}
+		body,status,err=t.request(ctx,"sessions",nil)
+		if err!=nil{return t.recordHealthFailure(err,started)}
+	}
+	if status!=http.StatusOK{return t.recordHealthFailure(fmt.Errorf("Tidal session check returned HTTP %d",status),started)}
+	t.mu.Lock()
+	if country:=strings.ToUpper(strings.TrimSpace(stringField(body,"countryCode")));country!=""{t.settings.TidalCountryCode=country}
+	if userID:=strings.TrimSpace(stringField(body,"userId"));userID!=""{t.userID=userID}
+	t.subscription=""
+	userID:=t.userID
+	t.mu.Unlock()
+	if userID!="" {
+		params:=url.Values{"countryCode":{t.settings.TidalCountryCode}}
+		sub,subStatus,subErr:=t.request(ctx,"users/"+url.PathEscape(userID)+"/subscription",params)
+		if subErr==nil&&subStatus==http.StatusOK {
+			subscription:=""
+			if nested,ok:=sub["subscription"].(map[string]any);ok{subscription=stringField(nested,"type")}
+			if subscription==""{subscription=stringField(sub,"status")}
+			if subscription!=""{t.mu.Lock();t.subscription="Tidal "+subscription;t.mu.Unlock()}
+		}
+	}
+	t.mu.Lock()
+	if t.subscription==""{t.subscription="Tidal ("+t.settings.TidalCountryCode+")"}
+	ok:=true;t.tokenOK=&ok;t.tokenError="";t.tokenCheckedAt=time.Now();t.healthLatencyMS=float64(time.Since(started).Microseconds())/1000
+	t.mu.Unlock()
+	return t.Status()
+}
+
+func (t *Tidal) recordHealthFailure(err error, started time.Time) TidalStatus {
+	t.mu.Lock()
+	ok:=false;t.tokenOK=&ok;t.tokenError=err.Error();t.tokenCheckedAt=time.Now();t.healthLatencyMS=float64(time.Since(started).Microseconds())/1000
+	t.mu.Unlock()
+	return t.Status()
+}
+
+// Logout removes persisted credentials and clears the in-memory session.
+func (t *Tidal) Logout() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err:=os.Remove(t.tokenFilePath());err!=nil&&!os.IsNotExist(err){return fmt.Errorf("remove Tidal token file: %w",err)}
+	t.settings.TidalAccessToken=""
+	t.settings.TidalRefreshToken=""
+	t.settings.TidalTokenExpiresAt=0
+	t.userID=""
+	t.subscription=""
+	t.tokenOK=nil
+	t.tokenError=""
+	t.tokenCheckedAt=time.Time{}
+	t.healthLatencyMS=0
 	return nil
 }
