@@ -103,7 +103,7 @@ func (t *Tidal) refreshLocked(ctx context.Context) error {
 		RefreshToken string `json:"refresh_token"`
 		ExpiresIn int64 `json:"expires_in"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil { return fmt.Errorf("invalid Tidal token response: %w", err) }
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&payload); err != nil { return fmt.Errorf("invalid Tidal token response: %w", err) }
 	if resp.StatusCode != http.StatusOK || payload.AccessToken == "" { return fmt.Errorf("Tidal token refresh rejected (HTTP %d)", resp.StatusCode) }
 	t.settings.TidalAccessToken = payload.AccessToken
 	if payload.RefreshToken != "" { t.settings.TidalRefreshToken = payload.RefreshToken }
@@ -131,12 +131,12 @@ func (t *Tidal) request(ctx context.Context, path string, params url.Values) (ma
 	if err != nil { return nil, 0, fmt.Errorf("Tidal request failed: %w", err) }
 	defer resp.Body.Close()
 	var body map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil { return nil, resp.StatusCode, fmt.Errorf("invalid Tidal response: %w", err) }
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&body); err != nil { return nil, resp.StatusCode, fmt.Errorf("invalid Tidal response: %w", err) }
 	return body, resp.StatusCode, nil
 }
 
 
-var tidalQualityPlans = map[string][]string{"max":{"HI_RES_LOSSLESS","LOSSLESS","HIGH"},"lossless":{"LOSSLESS","HIGH"},"high":{"HIGH"},"low":{"LOW"}}
+var tidalQualityPlans = map[string][]string{"max":{"HI_RES_LOSSLESS","LOSSLESS","HIGH"},"lossless":{"LOSSLESS","HIGH"},"high":{"HIGH","LOW"},"low":{"LOW"}}
 
 func (t *Tidal) Resolve(ctx context.Context, trackID, tier, audioMode string) (contract.Stream, error) {
 	id:=strings.TrimSpace(strings.TrimPrefix(trackID,"tidal:"))
@@ -146,7 +146,7 @@ func (t *Tidal) Resolve(ctx context.Context, trackID, tier, audioMode string) (c
 	atmos:=strings.EqualFold(audioMode,"DOLBY_ATMOS") || strings.Contains(strings.ToLower(tier),"atmos") || strings.EqualFold(tier,"spatial")
 	endpoints:=[]string{"tracks/"+url.PathEscape(id)+"/playbackinfopostpaywall","tracks/"+url.PathEscape(id)+"/playbackinfo"}
 	var last error
-	if atmos { for _,ep:=range endpoints { for _,q:=range []string{"LOSSLESS","HIGH","LOW","HI_RES_LOSSLESS"} { out,err:=t.playback(ctx,ep,q,true); if err==nil{return out,nil};last=err } } }
+	if atmos { for _,ep:=range endpoints { for _,q:=range []string{"LOSSLESS","HIGH","LOW","HI_RES_LOSSLESS"} { out,err:=t.playback(ctx,ep,q,true); if err==nil && (out.Codec=="eac3" || out.Codec=="ac4") {return out,nil}; if err!=nil {last=err} else {last=fmt.Errorf("Tidal did not return an Atmos rendition")} } } }
 	for _,ep:=range endpoints { for _,q:=range plan { out,err:=t.playback(ctx,ep,q,false);if err==nil{return out,nil};last=err } }
 	if last==nil {last=fmt.Errorf("Tidal did not return a playable stream")};return contract.Stream{},last
 }
