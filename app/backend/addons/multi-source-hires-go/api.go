@@ -80,7 +80,7 @@ func (h *apiHandler) handle(w http.ResponseWriter,r *http.Request) {
 			pending,err:=h.tidal.Native.StartDeviceAuth(r.Context());if err!=nil{writeJSON(w,http.StatusBadGateway,map[string]string{"error":"could not start Tidal device login"});return}
 			writeJSON(w,http.StatusOK,pending)
 		case "/auth/tidal/poll":
-			authorized,err:=h.tidal.Native.PollDeviceAuth(r.Context());if err!=nil{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"Tidal device login failed or expired"});return}
+			authorized,err:=h.tidal.Native.PollDeviceAuth(r.Context());if err!=nil{if authorized{writeJSON(w,http.StatusInternalServerError,map[string]string{"status":"authorized","warning":"token persistence failed"})}else{writeJSON(w,http.StatusBadRequest,map[string]string{"error":"Tidal device login failed or expired"})};return}
 			status:="pending";if authorized{status="authorized"}
 			writeJSON(w,http.StatusOK,map[string]string{"status":status})
 		default: writeJSON(w,http.StatusNotFound,map[string]string{"error":"not found"})
