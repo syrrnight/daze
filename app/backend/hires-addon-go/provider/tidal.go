@@ -427,14 +427,15 @@ func (t *Tidal) SaveDeviceToken(token TidalDeviceToken) error {
 	if token.ExpiresIn <= 0 || token.ExpiresIn > 365*24*60*60 { return fmt.Errorf("invalid Tidal token lifetime") }
 	if strings.TrimSpace(t.settings.DataDir) == "" { return fmt.Errorf("Tidal token storage directory is not configured") }
 	expiresAt := time.Now().Add(time.Duration(token.ExpiresIn)*time.Second).Unix()
-	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:token.UserID, CountryCode:token.User.CountryCode}
+	userID:=strings.TrimSpace(token.UserID);if userID==""{userID=strings.TrimSpace(token.User.UserID)}
+	country:=strings.ToUpper(strings.TrimSpace(token.User.CountryCode));if country==""{country=t.settings.TidalCountryCode}
+	saved := savedTidalToken{AccessToken:token.AccessToken, RefreshToken:token.RefreshToken, ExpiresAt:expiresAt, UserID:userID, CountryCode:country}
 	if err := t.writeSavedToken(saved); err != nil { return err }
 	t.mu.Lock()
 	t.settings.TidalAccessToken = token.AccessToken
 	t.settings.TidalRefreshToken = token.RefreshToken
 	t.settings.TidalTokenExpiresAt = expiresAt
-	t.userID = token.UserID
-	if t.userID=="" { t.userID=token.User.UserID }
+	t.userID = userID
 	if token.User.CountryCode!="" { t.settings.TidalCountryCode=strings.ToUpper(token.User.CountryCode) }
 	t.mu.Unlock()
 	return nil
