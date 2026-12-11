@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -124,3 +125,63 @@ func intField(object map[string]any,key string) int { if object==nil{return 0};s
 // passwordDigest is kept here for parity tests; Qobuz password login sends the MD5
 // digest, never the plaintext password.
 func passwordDigest(password string) string { sum:=md5.Sum([]byte(password));return hex.EncodeToString(sum[:]) }
+
+
+// Resolve returns a signed, full-length Qobuz stream at the best available
+// rendition for the requested quality tier.
+func (q *Qobuz) Resolve(ctx context.Context, trackID, tier string) (contract.Stream, error) {
+	trackID = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(trackID), "qobuz:"))
+	if !regexp.MustCompile(`^[0-9]{1,24}$`).MatchString(trackID) {
+		return contract.Stream{}, fmt.Errorf("invalid Qobuz track ID")
+	}
+	if strings.TrimSpace(q.settings.QobuzAppSecret) == "" {
+		return contract.Stream{}, fmt.Errorf("Qobuz app secret is required to sign stream requests")
+	}
+	token, _, err := q.login(ctx)
+	if err != nil { return contract.Stream{}, err }
+	var lastErr error
+	for _, formatID := range quality.FormatPlan(tier) {
+		timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+		intent := "stream"
+		signatureInput := "trackgetFileUrlformat_id" + strconv.Itoa(formatID) + "intent" + intent + "track_id" + trackID + timestamp + q.settings.QobuzAppSecret
+		sum := md5.Sum([]byte(signatureInput))
+		params := url.Values{
+			"track_id": {trackID},
+			"format_id": {strconv.Itoa(formatID)},
+			"intent": {intent},
+			"request_ts": {timestamp},
+			"request_sig": {hex.EncodeToString(sum[:])},
+			"app_id": {q.settings.QobuzAppID},
+		}
+		body, requestErr := q.get(ctx, "track/getFileUrl", params, token)
+		if requestErr != nil { lastErr = requestErr; continue }
+		streamURL := strings.TrimSpace(stringField(body, "url"))
+		if streamURL == "" { lastErr = fmt.Errorf("Qobuz returned no stream URL"); continue }
+		if body["sample"] == true || strings.Contains(strings.ToLower(streamURL), "range=20-30") || strings.Contains(strings.ToLower(streamURL), "range%3d20-30") {
+			return contract.Stream{}, fmt.Errorf("Qobuz returned a preview sample, not a full track")
+		}
+		parsed, parseErr := url.Parse(streamURL)
+		if parseErr != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
+			return contract.Stream{}, fmt.Errorf("Qobuz returned an unsafe stream URL")
+		}
+		actualFormat := intField(body, "format_id")
+		if actualFormat == 0 { actualFormat = formatID }
+		var depth *int
+		if n := intField(body, "bit_depth"); n > 0 { depth = &n }
+		var sampleRate *float64
+		switch n := body["sampling_rate"].(type) {
+		case float64: if n > 0 { sampleRate = &n }
+		case json.Number: if v, e := n.Float64(); e == nil && v > 0 { sampleRate = &v }
+		case string: if v, e := strconv.ParseFloat(n, 64); e == nil && v > 0 { sampleRate = &v }
+		}
+		meta := quality.Stream(actualFormat, depth, sampleRate, stringField(body, "mime_type"), false)
+		return contract.Stream{
+			URL: parsed.String(), Format: meta.Format, Quality: meta.Quality,
+			Codec: meta.Codec, Container: meta.Container, Manifest: "none",
+			Encrypted: false, SampleRate: meta.SampleRate, BitDepth: meta.BitDepth,
+			Bitrate: meta.Bitrate, IsAtmos: meta.IsAtmos,
+		}, nil
+	}
+	if lastErr != nil { return contract.Stream{}, lastErr }
+	return contract.Stream{}, fmt.Errorf("Qobuz has no playable rendition for this track")
+}
