@@ -18,7 +18,7 @@ jobs:
         working-directory: app/backend/addons/multi-source-hires-go
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: app/backend/addons/multi-source-hires-go/go.mod
       - name: Test Go implementation
@@ -34,7 +34,7 @@ jobs:
         working-directory: app/backend/hires-addon-go
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: app/backend/hires-addon-go/go.mod
       - name: Test Go implementation
@@ -75,7 +75,7 @@ jobs:
         working-directory: core/addons/self-hosted
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: core/addons/self-hosted/go.mod
       - run: go test ./...
