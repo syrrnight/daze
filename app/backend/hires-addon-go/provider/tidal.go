@@ -407,6 +407,7 @@ func (t *Tidal) tokenFilePath() string {
 }
 
 func (t *Tidal) loadSavedToken() {
+	if strings.TrimSpace(t.settings.DataDir)=="" { return }
 	path := t.tokenFilePath()
 	raw, err := os.ReadFile(path)
 	if err != nil { return }
@@ -527,7 +528,7 @@ func (t *Tidal) recordHealthFailure(err error, started time.Time) TidalStatus {
 func (t *Tidal) Logout() error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if err:=os.Remove(t.tokenFilePath());err!=nil&&!os.IsNotExist(err){return fmt.Errorf("remove Tidal token file: %w",err)}
+	if strings.TrimSpace(t.settings.DataDir)!="" { if err:=os.Remove(t.tokenFilePath());err!=nil&&!os.IsNotExist(err){return fmt.Errorf("remove Tidal token file: %w",err)} }
 	t.settings.TidalAccessToken=""
 	t.settings.TidalRefreshToken=""
 	t.settings.TidalTokenExpiresAt=0
