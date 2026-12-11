@@ -194,7 +194,14 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), time.Duration(h.settings.QobuzTimeoutSeconds*float64(time.Second)))
 	defer cancel()
 	tier := quality.Normalize(r.URL.Query().Get("quality"))
-	result, err := h.qobuz.Resolve(ctx, id, tier)
+	var result contract.Stream
+	var err error
+	if strings.HasPrefix(strings.ToLower(id), "tidal:") {
+		mode := strings.TrimSpace(r.URL.Query().Get("audio_mode"))
+		result, err = h.tidal.Resolve(ctx, id, tier, mode)
+	} else {
+		result, err = h.qobuz.Resolve(ctx, id, tier)
+	}
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, contract.Error{Error:"stream_unavailable", Code:"stream_unavailable"})
 		return
