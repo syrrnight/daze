@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -49,7 +50,7 @@ func (r *NativeQobuzResolver) request(ctx context.Context,path string,params url
 	if auth { req.Header.Set("X-User-Auth-Token",r.Token) }
 	resp,err:=r.Client.Do(req);if err!=nil{return nil,0,fmt.Errorf("Qobuz request failed: %w",err)};defer resp.Body.Close()
 	var body map[string]any
-	if err:=json.NewDecoder(http.MaxBytesReader(nil,resp.Body,2<<20)).Decode(&body);err!=nil{return nil,resp.StatusCode,fmt.Errorf("invalid Qobuz JSON response")}
+	if err:=json.NewDecoder(io.LimitReader(resp.Body,2<<20)).Decode(&body);err!=nil{return nil,resp.StatusCode,fmt.Errorf("invalid Qobuz JSON response")}
 	return body,resp.StatusCode,nil
 }
 
