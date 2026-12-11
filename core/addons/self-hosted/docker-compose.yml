@@ -1,0 +1,13 @@
+services:
+  daze-addon:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8788:8788"
+    volumes:
+      - daze-addon-data:/data
+
+volumes:
+  daze-addon-data:

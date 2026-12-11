@@ -34,7 +34,6 @@
 
     <!-- Reading local audio files across the device -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -72,10 +71,10 @@
         android:required="false" />
 
     <application
-        android:name=".AveuApplication"
+        android:name=".DazeApplication"
         android:allowBackup="true"
         android:appCategory="audio"
-        android:banner="@drawable/tv_banner_aveu"
+        android:banner="@drawable/tv_banner"
         android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -84,7 +83,7 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.aveu"
+        android:theme="@style/Theme.daze"
         tools:targetApi="34">
 
         <!--
@@ -99,7 +98,7 @@
 
         <!-- The tap on a "new songs in this playlist" notification. See PlaylistSync. -->
         <receiver
-            android:name="app.aveu.night.download.PlaylistSyncApproval"
+            android:name="app.daze.night.download.PlaylistSyncApproval"
             android:exported="false" />
 
         <!--
@@ -113,7 +112,7 @@
             android:exported="false"
             tools:node="merge">
             <meta-data
-                android:name="app.aveu.night.data.TvStartup"
+                android:name="app.daze.night.data.TvStartup"
                 android:value="androidx.startup" />
             <meta-data
                 android:name="androidx.work.WorkManagerInitializer"
@@ -159,7 +158,7 @@
         -->
         <activity-alias
             android:name=".MainActivity"
-            android:banner="@drawable/tv_banner_aveu"
+            android:banner="@drawable/tv_banner"
             android:exported="true"
             android:targetActivity=".TvActivity">
             <intent-filter>
@@ -171,7 +170,7 @@
                   the assistant, Android Auto's media list and the OEM pickers
                   that put up "Complete action using" all ask for
                   MAIN/APP_MUSIC by name and list whoever answers — a launcher
-                  entry alone is not enough, which is why aveu was missing
+                  entry alone is not enough, which is why daze was missing
                   from that dialog while every other player on the device was in
                   it.
                 -->
@@ -205,10 +204,10 @@
               tapped anywhere on the device.
 
               Not autoVerify. Verification is a claim to *own* these domains,
-              which aveu doesn't — and on Android 12+ an app that has
+              which daze doesn't — and on Android 12+ an app that has
               verified them (the YouTube Music app itself) takes the link
               without a dialog either way. Declaring the filter is what puts
-              aveu in the "Open with" list once the user turns YT Music's
+              daze in the "Open with" list once the user turns YT Music's
               "Open supported links" off; the SEND filter below is the path
               that always works, because sharing asks rather than routing.
 
@@ -248,41 +247,44 @@
                 <data android:host="youtu.be" />
             </intent-filter>
 
-            <!-- aveu Listen Together invites. -->
-            <intent-filter>
+            <!-- Public Listen Together invites. autoVerify makes a tap open
+                 daze directly once the domain publishes its assetlinks
+                 association for the production signing certificate. -->
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="aveu" android:host="party" />
+                <data
+                    android:scheme="https"
+                    android:host="daze.icu"
+                    android:pathPattern="/invite/......" />
             </intent-filter>
 
-            <!-- aveu share links: verified HTTPS links open directly in aveu TV. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="aveu.syrrnight.workers.dev" android:pathPrefix="/music/" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="aveu.syrrnight.workers.dev" android:pathPrefix="/invite/" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="aveu.syrrnight.workers.dev" android:path="/replay" />
+                <data android:scheme="https" android:host="daze.icu" android:pathPrefix="/open/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.action.DEFAULT" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="aveu" android:host="music" />
+                <data android:scheme="daze" android:host="open" />
             </intent-filter>
+
+            <!-- Custom scheme for Listen Together invites on custom server deployments. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="daze"
+                    android:host="party" />
+            </intent-filter>
+
             <!--
-              Share → aveu, from YT Music's own share sheet or from
+              Share → daze, from YT Music's own share sheet or from
               anywhere a link can be sent. The text is whatever the sending app
               wrote around the URL, so the URL is picked out of it rather than
               parsed whole.
@@ -301,14 +303,14 @@
         -->
         <activity
             android:name=".TvActivity"
-            android:banner="@drawable/tv_banner_aveu"
+            android:banner="@drawable/tv_banner"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
-            android:theme="@style/Theme.aveu.Tv.Splash" />
+            android:theme="@style/Theme.daze.Tv" />
 
         <service
             android:name=".playback.PlaybackService"
@@ -337,15 +339,6 @@
             android:name=".download.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
-
-        <!-- TV compiles the phone's download sources, DownloadRecoveryWorker
-             included: WorkManager promotes it before it starts the download
-             service, and Android 14+ requires the type on the library's
-             service as well (lint's SpecifyForegroundServiceType). -->
-        <service
-            android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
-            tools:node="merge" />
 
         <!--
           Home-screen widgets. Two providers so the picker lists a 2×2 and a 4×2,
@@ -427,7 +420,7 @@
         <!-- Where the Cast framework asks how this app wants to cast. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="app.aveu.night.playback.cast.CastOptionsProvider" />
+            android:value="app.daze.night.playback.cast.CastOptionsProvider" />
     </application>
 
 </manifest>

@@ -9,8 +9,6 @@
       ones there are.
     -->
     <dimen name="widget_corner_radius">16dp</dimen>
-    <dimen name="widget_art_compact">56dp</dimen>
-    <dimen name="widget_art_wide">64dp</dimen>
 
     <!--
       The strip at the foot of the widget the track and transport sit in, and so

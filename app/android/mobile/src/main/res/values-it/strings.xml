@@ -1,13 +1,8 @@
 <resources>
-    <string name="list_scrollbar">Barra di scorrimento</string>
-    <string name="list_scrollbar_subtitle">Trascina la barra sul bordo per scorrere rapidamente playlist, album e download.</string>
-    <string name="app_name">aveu</string>
+    <string name="app_name">daze</string>
     <string name="playback_channel_name">In riproduzione</string>
-    <string name="download_channel_name">Download</string>
-    <string name="download_channel_description">Brani salvati nella tua cartella Musica</string>
     <string name="download_notification_title">Download in corso</string>
     <string name="download_notification_starting">Avvio</string>
-    <string name="download_notification_queued">%1$s · altri %2$d in coda</string>
     <string name="upload_channel_name">Caricamenti</string>
     <string name="upload_channel_description">Brani inviati al tuo server WebDAV</string>
     <string name="upload_notification_title">Caricamento</string>
@@ -25,7 +20,6 @@
     <string name="search">Cerca</string>
     <string name="clear_search">Cancella ricerca</string>
     <string name="library">Libreria</string>
-    <string name="radio">Radio</string>
     <string name="home">Home</string>
     <string name="play">Riproduci</string>
     <string name="explore">Esplora</string>
@@ -49,7 +43,7 @@
     <string name="auto_recents">Recenti</string>
     <string name="auto_liked">Brani che ti piacciono</string>
     <string name="auto_login_title">Accedi a YouTube sullo smartphone</string>
-    <string name="auto_login_subtitle">Apri aveu sul telefono per accedere</string>
+    <string name="auto_login_subtitle">Apri daze sul telefono per accedere</string>
     <string name="auto_empty_recents_title">Nessun brano recente</string>
     <string name="auto_empty_recents_subtitle">I brani ascoltati appariranno qui</string>
     <string name="auto_empty_quick_picks_title">Nessun suggerimento</string>
@@ -66,9 +60,9 @@
     <string name="add_to_library">Aggiungi alla libreria</string>
     <string name="remove_from_library">Rimuovi dalla libreria</string>
     <string name="download_all">Scarica tutto</string>
+    <string name="download_catalog">Scarica discografia</string>
     <string name="top_songs">Brani più ascoltati</string>
     <string name="suggested">Consigliati</string>
-    <string name="song_count">%1$d brano</string>
     <plurals name="song_count_plural">
         <item quantity="one">%1$d brano</item>
         <item quantity="other">%1$d brani</item>
@@ -77,18 +71,9 @@
         <item quantity="one">%1$d traccia</item>
         <item quantity="other">%1$d tracce</item>
     </plurals>
-    <plurals name="artist_count">
-        <item quantity="one">%1$d artista</item>
-        <item quantity="other">%1$d artisti</item>
-    </plurals>
-    <plurals name="album_count">
-        <item quantity="one">%1$d album</item>
-        <item quantity="other">%1$d album</item>
-    </plurals>
     <string name="songs">Brani</string>
     <string name="artists">Artisti</string>
     <string name="albums">Album</string>
-    <string name="no_album_metadata">Nessuno di questi brani indica da quale album proviene.</string>
     <string name="search_empty">Cerca milioni di brani su YouTube Music.</string>
     <string name="recent_searches">Ricerche recenti</string>
     <string name="clear">Cancella</string>
@@ -97,25 +82,18 @@
     <string name="recent_search_remove">Rimuovi “%1$s” dalle ricerche recenti</string>
     <string name="storage_required_save">È necessario l\'accesso allo spazio di archiviazione per salvare i brani</string>
     <string name="storage_required_read">È necessaria l\'autorizzazione di archiviazione per leggere i file audio locali</string>
-    <string name="sharing_coming_soon">La condivisione arriverà presto</string>
     <string name="already_downloaded">Già scaricato</string>
     <plurals name="downloading_song_count">
         <item quantity="one">Download di %1$d brano</item>
         <item quantity="other">Download di %1$d brani</item>
     </plurals>
     <string name="source">Sorgenti</string>
-    <string name="lossless_audio">Audio lossless</string>
-    <string name="prefer_lossless">Preferisci lossless</string>
-    <string name="lossless_source_subtitle">FLAC e ALAC direttamente dalla sorgente</string>
     <string name="overridden">Sovrascritto</string>
-    <string name="add_module_source">Aggiungi una sorgente modulo</string>
     <string name="remove_source">Rimuovi questa sorgente</string>
     <string name="test">Testa</string>
     <string name="testing">Test in corso…</string>
     <string name="connected">Connesso</string>
     <string name="account_integrations">Account e integrazioni</string>
-    <string name="youtube_premium_audio">Audio YouTube Premium</string>
-    <string name="youtube_premium_audio_subtitle">Ho Premium: riproduci l\'Opus di qualità superiore a ~256 kbps invece dei 160 kbps standard</string>
     <string name="account_scrobbling">Account e scrobbling</string>
     <string name="rich_presence">Presenza avanzata</string>
     <string name="scrobbling">Scrobbling</string>
@@ -128,15 +106,12 @@
     <string name="song_cache_cleared">Cache dei brani svuotata</string>
     <string name="image_cache_cleared">Cache delle immagini svuotata</string>
     <string name="no_equalizer">Nessun equalizzatore di sistema su questo dispositivo</string>
-    <string name="no_dolby_atmos">Nessun pannello Dolby Atmos su questo dispositivo</string>
-    <string name="dolby_atmos_open_failed">Impossibile aprire le impostazioni Dolby Atmos</string>
     <string name="update_available">Aggiornamento disponibile: v%1$s</string>
     <string name="software_update">Aggiornamento software</string>
-    <string name="update_available_body">aveu %1$s è disponibile per il download.</string>
-    <string name="update_signing_key_mismatch">Questo aggiornamento è firmato con una chiave del publisher diversa e non può sostituire questa installazione.</string>
-    <string name="update_downloading_body">Download di aveu %1$s in corso…</string>
-    <string name="update_ready_body">aveu %1$s è pronto da installare.</string>
-    <string name="update_failed_body">Impossibile scaricare aveu %1$s.</string>
+    <string name="update_available_body">daze %1$s è disponibile per il download.</string>
+    <string name="update_downloading_body">Download di daze %1$s in corso…</string>
+    <string name="update_ready_body">daze %1$s è pronto da installare.</string>
+    <string name="update_failed_body">Impossibile scaricare daze %1$s.</string>
     <string name="download_now">Scarica ora</string>
     <string name="install_now">Installa ora</string>
     <string name="later">Più tardi</string>
@@ -144,14 +119,7 @@
     <string name="try_again">Riprova</string>
     <string name="open_releases_page">Apri la pagina delle release</string>
     <string name="whats_new">Novità</string>
-    <string name="log_copied">Log copiato · %1$d righe</string>
     <string name="sign_in_youtube_music">Accedi a YouTube Music</string>
-    <string name="choose_a_channel">Scegli un canale</string>
-    <string name="channel_session_unavailable">Nessuna sessione ancora su questa pagina — apri prima YouTube Music</string>
-    <string name="channel_switch_instructions">Passa da un account all\'altro con l\'avatar, poi tocca Usa questo canale</string>
-    <string name="use_this_channel">Usa questo canale</string>
-    <string name="sign_in_discord">Accedi a Discord</string>
-    <string name="personalized_recommendations">Ricevi consigli personalizzati per te</string>
     <string name="play_next">Riproduci dopo</string>
     <string name="queue">Coda</string>
     <string name="source_setup_required">Tocca per completare la configurazione</string>
@@ -168,7 +136,6 @@
     <string name="widget_previous">Precedente</string>
     <string name="widget_artwork">Copertina album</string>
     <string name="widget_nothing_played">Nulla ancora riprodotto</string>
-    <string name="widget_open_aveu">Apri aveu</string>
     <string name="widget_preview_title">Titolo brano</string>
     <string name="widget_preview_artist">Artista</string>
     <string name="widget_pill_label">In riproduzione 4×1</string>
@@ -178,7 +145,6 @@
     <string name="download_wifi_only">Scarica solo via Wi-Fi</string>
     <string name="convert_to_audio">Converti in audio</string>
     <string name="convert_to_video">Converti in video</string>
-    <string name="converting_to_audio">Conversione in audio…</string>
     <string name="revert_to_original">Ripristina originale</string>
     <string name="spatial_audio">Audio spaziale</string>
     <string name="spatial_audio_subtitle">Amplia le tracce stereo per un ascolto più immersivo</string>
@@ -199,7 +165,7 @@
     <string name="cancel_all">Annulla tutto</string>
     <string name="language">Lingua</string>
     <string name="app_language">Lingua dell\'app</string>
-    <string name="app_language_description">Scegli la lingua usata da aveu.</string>
+    <string name="app_language_description">Scegli la lingua usata da daze.</string>
     <string name="english">Inglese</string>
     <string name="spanish">Spagnolo</string>
     <string name="french">Francese</string>
@@ -210,7 +176,6 @@
     <string name="hindi">Hindi</string>
     <string name="japanese">Giapponese</string>
     <string name="russian">Russo</string>
-    <string name="chinese">Cinese (semplificato)</string>
     <string name="chinese_simplified">Cinese (semplificato)</string>
     <string name="chinese_traditional">Cinese (tradizionale)</string>
     <string name="hebrew">Ebraico</string>
@@ -219,17 +184,16 @@
     <string name="thai">Tailandese</string>
     <string name="korean">Coreano</string>
     <string name="show_all">Mostra tutto</string>
-    <string name="grid_view">Griglia</string>
-    <string name="list_view">Elenco</string>
     <string name="switch_to_grid_view">Passa alla vista a griglia</string>
     <string name="switch_to_list_view">Passa alla vista a elenco</string>
     <string name="audio_quality">Qualità audio</string>
     <string name="playback">Riproduzione</string>
     <string name="appearance">Aspetto</string>
+    <string name="arrange_interface">Organizza interfaccia</string>
+    <string name="arrange_interface_subtitle">Attiva per spostare e riordinare le sezioni dell’interfaccia.</string>
     <string name="storage">Archiviazione</string>
-    <string name="your_data">Backup e ripristino</string>
+    <string name="your_data">I tuoi dati</string>
     <string name="miscellaneous">Varie</string>
-    <string name="lossless_hq_audio">Audio lossless / HQ</string>
     <string name="on_wifi">Via Wi-Fi</string>
     <string name="on_mobile_data">Con dati mobili</string>
     <string name="in_use">In uso</string>
@@ -237,7 +201,6 @@
     <string name="crossfade">Dissolvenza incrociata</string>
     <string name="crossfade_subtitle">Sfuma un brano nel successivo</string>
     <string name="automix">Automix [BETA]</string>
-    <string name="automix_overview">Panoramica di Automix</string>
     <string name="automix_performance">Prestazioni Automix</string>
     <string name="automix_performance_subtitle">Imposta quanta CPU può usare l\'analisi in background</string>
     <string name="automix_performance_warning">Prestazioni più elevate analizzano i brani più velocemente, ma possono usare più batteria e scaldare il telefono.</string>
@@ -308,10 +271,10 @@
     <string name="beta">Beta</string>
     <string name="refresh_rate">Frequenza di aggiornamento</string>
     <string name="high_performance_before_enabling">Prima di attivare</string>
-    <string name="high_performance_battery_warning">Imposta prima l\'uso della batteria di aveu su Illimitato. Frequenze di aggiornamento più alte usano più batteria, CPU e GPU e possono scaldare il dispositivo.</string>
+    <string name="high_performance_battery_warning">Imposta prima l\'uso della batteria di daze su Illimitato. Frequenze di aggiornamento più alte usano più batteria, CPU e GPU e possono scaldare il dispositivo.</string>
     <string name="open_battery_settings">Apri impostazioni batteria</string>
     <string name="enable_high_performance_title">Attivare la modalità alte prestazioni?</string>
-    <string name="enable_high_performance_confirmation">Attivala solo se l\'uso della batteria di aveu è impostato su Illimitato. Android può comunque limitare la frequenza di aggiornamento quando il dispositivo è caldo o ha poca batteria.</string>
+    <string name="enable_high_performance_confirmation">Attivala solo se l\'uso della batteria di daze è impostato su Illimitato. Android può comunque limitare la frequenza di aggiornamento quando il dispositivo è caldo o ha poca batteria.</string>
     <string name="enable">Attiva</string>
     <string name="not_yet">Non ancora</string>
     <string name="activity">Attività</string>
@@ -346,7 +309,7 @@
     <string name="discord_presence_footer">La scheda si aggiorna quando cambiano il brano, la posizione o lo stato di riproduzione. Si azzera quando la riproduzione si interrompe.</string>
     <string name="discord_show_audio_quality">Mostra qualità audio</string>
     <string name="discord_show_audio_quality_subtitle">Specifiche Hi-Res, lossless e Dolby sulla scheda di stato</string>
-    <string name="discord_sign_in_footer">L\'accesso apre la pagina di login di Discord. Nulla viene digitato in aveu.</string>
+    <string name="discord_sign_in_footer">L\'accesso apre la pagina di login di Discord. Nulla viene digitato in daze.</string>
     <string name="discord_token">Token Discord</string>
     <string name="discord_token_description">Incolla il token del tuo account Discord. Resta cifrato su questo dispositivo e viene inviato solo a Discord.</string>
     <string name="discord_token_rejected">Discord ha rifiutato quel token.</string>
@@ -381,12 +344,11 @@
     <string name="downloads_finished">Download · completati</string>
     <string name="downloading_progress">Download in corso · %1$d%%</string>
     <string name="starting">Avvio</string>
-    <string name="start_radio">Avvia radio</string>
+    <string name="start_radio">YouTube Radio</string>
     <string name="radio_started">Radio %1$s avviata</string>
-    <string name="saved_to_aveu_folder">Salvato in Musica/aveu</string>
+    <string name="saved_to_daze_folder">Salvato in Musica/daze</string>
     <string name="nothing_downloading">Nessun download in corso</string>
     <string name="nothing_to_explore">Niente da esplorare al momento</string>
-    <string name="no_youtube_music_results">Nessun risultato da YouTube Music</string>
     <string name="library_empty">Ancora niente nella tua libreria</string>
     <string name="history_sign_in_required">Accedi per vedere cosa hai ascoltato</string>
     <string name="history_empty">Ancora niente riprodotto</string>
@@ -424,13 +386,6 @@
     <string name="nothing_matches">Niente corrisponde a “%1$s”</string>
     <string name="close_search">Chiudi ricerca</string>
     <string name="less">Meno</string>
-    <string name="song_count_with_minutes">%1$s, %2$d minuti</string>
-    <string name="song_count_with_duration">%1$s, %2$s</string>
-    <string name="song_count_with_hours_minutes">%1$s, %2$s %3$d minuti</string>
-    <plurals name="hour_count">
-        <item quantity="one">%1$d ora</item>
-        <item quantity="other">%1$d ore</item>
-    </plurals>
     <plurals name="songs_will_play_next">
         <item quantity="one">%1$d brano sarà riprodotto dopo</item>
         <item quantity="other">%1$d brani saranno riprodotti dopo</item>
@@ -500,7 +455,6 @@
     <string name="scrobble_tracks_subtitle">Registra gli ascolti nella tua timeline Last.fm</string>
     <string name="scrobbling_footer">Registra i tuoi ascolti su Last.fm e ListenBrainz.</string>
     <string name="scrobbling_paused_footer">Last.fm e ListenBrainz sono in pausa per questa versione e torneranno più avanti. Le connessioni esistenti restano salvate.</string>
-    <string name="search_this_folder">Cerca in questa cartella</string>
     <string name="search_this_list">Cerca in questo elenco</string>
     <string name="second_button">Secondo pulsante</string>
     <string name="share">Condividi</string>
@@ -513,7 +467,7 @@
     <string name="sleep_timer_custom">Personalizzato</string>
     <string name="start_sleep_timer">Avvia timer</string>
     <string name="sources_no_lossless">Nessuna sorgente attiva può fornire audio lossless. Aggiungi un modulo personalizzato per riprodurre i file lossless disponibili senza transcodifica.</string>
-    <string name="sources_order_footer">Se una sorgente non ha un brano o non è raggiungibile, aveu prova la successiva. Le sorgenti sopra YouTube possono sostituire la sua registrazione quando restituiscono una versione migliore.</string>
+    <string name="sources_order_footer">Se una sorgente non ha un brano o non è raggiungibile, daze prova la successiva. Le sorgenti sopra YouTube possono sostituire la sua registrazione quando restituiscono una versione migliore.</string>
     <string name="sources_order_header">Sorgenti, provate in quest\'ordine</string>
     <string name="sources_quality_capped">Questa connessione è impostata sotto Alta qualità, quindi gli stream vengono transcodificati per rispettare questo limite. I download non ne risentono.</string>
     <string name="jiosaavn_mismatch_warning">Potrebbe trovare la versione sbagliata di un brano. Attivalo a tuo rischio.</string>
@@ -547,7 +501,6 @@
     <string name="tap_to_sign_in_discord">Tocca per accedere con Discord</string>
     <string name="token">Token</string>
     <string name="turn_off_timer">Disattiva timer</string>
-    <string name="undo_dislike">Annulla non mi piace</string>
     <string name="verb_competing">In gara in</string>
     <string name="verb_listening">In ascolto di</string>
     <string name="verb_playing">In riproduzione</string>
@@ -559,7 +512,7 @@
     <string name="biggest_day_note">Il tuo giorno più intenso è stato %1$s con %2$s di ascolto.</string>
     <string name="close_replay">Chiudi Replay</string>
     <string name="couldnt_draw_picture">Impossibile creare l\'immagine</string>
-    <string name="default_replay_holder">Ascoltatore aveu</string>
+    <string name="default_replay_holder">Ascoltatore daze</string>
     <string name="different_albums">Album diversi</string>
     <string name="genres_pending">I generi appariranno man mano che cresce la tua cronologia di ascolto</string>
     <string name="hour_am">%1$d di mattina</string>
@@ -568,14 +521,8 @@
     <string name="listen_most_around">Ascolti soprattutto verso le %1$s.</string>
     <string name="lyrics_share_title">Condividi il testo</string>
     <string name="lyrics_share_description">I versi che hai scelto, impaginati su una scheda con la copertina.</string>
-    <string name="lyrics_share_story">Converti in storia</string>
-    <string name="lyrics_share_story_revert">Converti in scheda</string>
-    <string name="lyrics_share_canvas">Canvas</string>
-    <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Immagine</string>
-    <string name="lyrics_share_saving">Salvataggio…</string>
-    <string name="lyrics_share_gradient">Sfumatura</string>
-    <string name="lyrics_share_show_logo">Mostra logo aveu</string>
+    <string name="lyrics_share_story">Trasforma in storia</string>
+    <string name="lyrics_share_story_revert">Torna alla scheda</string>
     <string name="listening_shape">Il tuo andamento di ascolto</string>
     <string name="member_since">Membro da</string>
     <string name="member_since_value">Membro da %1$s</string>
@@ -595,7 +542,7 @@
     <string name="replay_artist_end"> è tornato più e più volte.</string>
     <string name="replay_artist_focus">Un artista</string>
     <string name="replay_artist_start">Per tutto il mese, </string>
-    <string name="replay_empty_description">Ascolta ancora un po\' e aveu trasformerà la tua cronologia in un Replay.</string>
+    <string name="replay_empty_description">Ascolta ancora un po\' e daze trasformerà la tua cronologia in un Replay.</string>
     <string name="replay_genre_end"> hanno definito il tuo stile.</string>
     <string name="replay_genre_focus">I tuoi generi</string>
     <string name="replay_genre_start">Insieme, </string>
@@ -606,12 +553,10 @@
     <string name="replay_intro_start">Il tuo </string>
     <string name="replay_minutes_end"> con la musica.</string>
     <string name="replay_minutes_start">Hai passato </string>
-    <string name="replay_minutes_value">%1$s</string>
     <plurals name="replay_minutes_unit">
         <item quantity="one">%1$s minuto</item>
         <item quantity="other">%1$s minuti</item>
     </plurals>
-    <string name="replay_mostly_around">, soprattutto verso le %1$s.</string>
     <string name="replay_private_counting">Creato privatamente dalla tua cronologia di ascolto su questo dispositivo</string>
     <string name="replay_share_card_description">Una scheda curata con i tuoi principali momenti di ascolto.</string>
     <string name="replay_share_summary_description">Un quadro completo con brani, artisti, album, generi e abitudini.</string>
@@ -660,8 +605,7 @@
     <string name="webdav_subtitle">Musica sul tuo server</string>
     <string name="webdav_not_configured">Collega un server in Sorgenti</string>
     <string name="webdav_empty">Nessun file audio trovato sul server WebDAV. Controlla l\'URL nelle Impostazioni.</string>
-    <string name="webdav_description">Collega aveu a una cartella musicale WebDAV: la tua cartella Musica di Nextcloud o qualsiasi server compatibile WebDAV.</string>
-    <string name="webdav_server_url">URL del server</string>
+    <string name="webdav_description">Collega daze a una cartella musicale WebDAV: la tua cartella Musica di Nextcloud o qualsiasi server compatibile WebDAV.</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">Disconnetti</string>
     <string name="webdav_test_failed">Impossibile raggiungerlo: %1$s</string>
@@ -677,7 +621,7 @@
     <string name="smb_subtitle">Musica su una condivisione di rete</string>
     <string name="smb_not_configured">Collega una condivisione in Sorgenti</string>
     <string name="smb_empty">Nessun file audio trovato sulla condivisione SMB. Controlla il server in Sorgenti.</string>
-    <string name="smb_description">Collega aveu a una cartella musicale condivisa: un NAS o una condivisione Windows via SMB.</string>
+    <string name="smb_description">Collega daze a una cartella musicale condivisa: un NAS o una condivisione Windows via SMB.</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">Nome condivisione, es. Music</string>
     <string name="smb_folder_hint">Cartella (facoltativa)</string>
@@ -696,18 +640,8 @@
     <string name="delete_playlist_confirmation">Eliminare “%1$s”? Tocca di nuovo per confermare.</string>
     <string name="delete_download_confirmation">Rimuovere “%1$s” da questo dispositivo? Tocca di nuovo per confermare.</string>
     <string name="running">In esecuzione</string>
-    <string name="version_alignment_status">%1$s · %2$s</string>
-    <string name="version_cut_not_fetched">non recuperato</string>
-    <string name="version_cut_fetching">recupero</string>
-    <string name="version_cut_measuring">analisi</string>
-    <string name="version_cut_aligned">allineato</string>
     <string name="automix_enabled_subtitle">Calcola i tempi e fonde ogni transizione dai brani stessi. Disattivalo se il telefono si scalda o la riproduzione si blocca.</string>
     <string name="automix_disabled_subtitle">Calcola i tempi e fonde le transizioni automaticamente, senza un cursore. Le prestazioni possono variare sui dispositivi più lenti.</string>
-    <string name="automix_model">Modello Automix</string>
-    <string name="automix_model_delete_title">Eliminare il modello Automix?</string>
-    <string name="automix_model_delete_warning">Libera %1$d MB e disattiva Automix. Riattivando Automix il modello verrà scaricato di nuovo.</string>
-    <string name="advanced_automix">Automix avanzato</string>
-    <string name="advanced_automix_subtitle">Mixa come un DJ: tiene i battiti allineati, fa ogni passaggio sul tempo e taglia tra i brani che non si fondono. Nessuna elaborazione aggiuntiva.</string>
     <string name="no_lyrics_sources_enabled">Nessuna. I testi non verranno recuperati.</string>
     <string name="song_cache_large_subtitle">Mantiene fino a %1$s di audio scaricato sul disco. Questo può occupare una quota significativa dello spazio libero.</string>
     <string name="song_cache_limit_subtitle">Mantiene l\'audio scaricato sul disco per ricerca istantanea e replay</string>
@@ -730,7 +664,7 @@
     </plurals>
     <string name="no_local_albums">Niente qui appartiene ancora a un album o playlist. Scarica un album o una playlist completa e apparirà qui.</string>
     <string name="play_your_replay">Riproduci il tuo Replay</string>
-    <string name="counted_on_device_with_aveu">Conteggiato su questo dispositivo con aveu</string>
+    <string name="counted_on_device_with_daze">Conteggiato su questo dispositivo con daze</string>
     <string name="this_month">Questo mese</string>
     <string name="this_year">Quest\'anno</string>
     <string name="all_time">Sempre</string>
@@ -741,8 +675,6 @@
     <string name="brand_account">Account brand</string>
     <string name="add_account">Aggiungi account</string>
     <string name="manage_accounts">Gestisci account</string>
-    <string name="current_account">Account attuale</string>
-    <string name="current_profile">Profilo attuale</string>
     <string name="selected_account">Account selezionato</string>
     <string name="listen_as">Ascolta come</string>
     <string name="default_youtube_profile">Profilo predefinito di YouTube Music</string>
@@ -768,11 +700,7 @@
     <string name="listen_together_using_default">Si usa il server integrato</string>
     <string name="listen_together_remove_server">Rimuovi server</string>
     <string name="listen_together_switched_to_default">Passato al server predefinito</string>
-    <string name="listen_together_custom_server_saved">Server personalizzato salvato</string>
     <string name="listen_together_create">Crea un party</string>
-    <string name="listen_together_create_subtitle">Ottieni un codice da condividere con gli amici</string>
-    <string name="listen_together_create_footer">Ricevi un codice di sei caratteri. Chi lo ha può entrare, fino a %1$d dispositivi compreso il tuo.</string>
-    <string name="listen_together_profile">Il tuo profilo nel party</string>
     <string name="listen_together_nickname_hint">Soprannome per questo party</string>
     <string name="listen_together_party_size">Dimensione del party</string>
     <string name="listen_together_party_size_subtitle">Scegli da 2 a 10 ascoltatori</string>
@@ -780,25 +708,13 @@
     <string name="listen_together_remove">Rimuovi</string>
     <string name="listen_together_activity">Attività recenti</string>
     <string name="listen_together_activity_footer">Solo questa sessione · prima le più recenti · fino a 100 azioni</string>
-    <string name="listen_together_activity_played">Ha avviato la riproduzione</string>
-    <string name="listen_together_activity_paused">Ha messo in pausa</string>
-    <string name="listen_together_activity_seeked">Si è spostato nel brano</string>
-    <string name="listen_together_activity_skipped">È andato avanti</string>
-    <string name="listen_together_activity_went_back">È tornato indietro</string>
-    <string name="listen_together_activity_added">Ha aggiunto alla coda</string>
-    <string name="listen_together_activity_removed_track">Ha rimosso un brano dalla coda</string>
-    <string name="listen_together_activity_cleared">Ha svuotato i brani successivi</string>
-    <string name="listen_together_activity_reordered">Ha riordinato la coda</string>
-    <string name="listen_together_activity_removed_member">Ha rimosso un ascoltatore</string>
-    <string name="listen_together_activity_changed_size">Ha cambiato la dimensione del party</string>
-    <string name="listen_together_activity_updated">Ha aggiornato il party</string>
     <string name="listen_together_join">Entra in un party</string>
     <string name="listen_together_join_action">Entra</string>
     <string name="listen_together_code_hint">Sei lettere o cifre</string>
     <string name="listen_together_code">Codice del party</string>
     <string name="listen_together_code_footer">Leggilo ad alta voce o invialo. O e I non vengono usate, quindi una «o» è sempre uno zero.</string>
     <string name="copy_code">Copia codice</string>
-    <string name="listen_together_share_text">Ascolta con me su aveu — codice party %1$s</string>
+    <string name="listen_together_share_text">Ascolta con me su daze — codice party %1$s</string>
     <string name="listen_together_now_playing">In riproduzione</string>
     <string name="listen_together_nothing_playing">Ancora nulla in riproduzione</string>
     <string name="listen_together_listening">In ascolto · %1$d di %2$d</string>
@@ -822,7 +738,6 @@
     <string name="listen_together_share_link">Condividi link</string>
     <string name="listen_together_scan_qr">Scansiona codice QR</string>
     <string name="listen_together_scan_qr_subtitle">Fallo scansionare agli amici per entrare.</string>
-    <string name="listen_together_invite">Invita</string>
     <string name="listen_together_host_only">Solo io controllo la musica</string>
     <string name="listen_together_host_only_subtitle">Gli altri ascoltano con te e possono mettere in pausa sul proprio dispositivo</string>
     <string name="listen_together_host_only_notice">Solo l\'host può controllare la musica</string>
@@ -835,9 +750,7 @@
     <string name="listen_together_custom_server_dialog_message">Questo party è ospitato su un server esterno:\n\n%1$s\n\nVuoi cambiare server dei party ed entrare nel party %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Cambia ed entra</string>
     <string name="listen_together_official_server_dialog_title">Passare al server ufficiale?</string>
-    <string name="listen_together_official_server_dialog_message">Questo party è ospitato sul server ufficiale di aveu.\n\nVuoi tornare al server ufficiale ed entrare nel party %1$s?</string>
-    <string name="listen_together_switch_failed_stayed_in_party">Impossibile entrare nel party: %1$s. Resti nel party %2$s.</string>
-    <string name="listen_together_switch_failed">Impossibile entrare nel party: %1$s.</string>
+    <string name="listen_together_official_server_dialog_message">Questo party è ospitato sul server ufficiale di daze.\n\nVuoi tornare al server ufficiale ed entrare nel party %1$s?</string>
     <string name="listen_together_ping">%1$d ms</string>
     <string name="listen_together_server_offline_dash">—</string>
     <string name="listen_together_invalid_server_url">URL del server non valido. Inserisci un indirizzo valido (es. https://your-server.com)</string>
@@ -851,20 +764,18 @@
     <string name="listen_together_custom_server_unreachable_fallback">Server personalizzato non raggiungibile. Uso del server predefinito di riserva.</string>
     <string name="listen_together_status_custom_online">Connesso al server personalizzato · %1$d ms</string>
     <string name="listen_together_status_custom_fallback">Server personalizzato non raggiungibile · Riserva predefinita in uso (%1$d ms)</string>
-    <string name="listen_together_status_backup_online">Server principale non disponibile · Backup Render online (%1$d ms)</string>
     <string name="listen_together_status_all_offline">Sia il server personalizzato sia quello predefinito sono offline</string>
     <string name="listen_together_top_bar_fallback">Riserva · %1$s</string>
 
     <string name="vietnamese">Vietnamita</string>
 
-    <string name="miscellaneous_footer">Quando attivo, chiudere l\'app dalla schermata delle app recenti interrompe anche la riproduzione musicale.</string>
 
 
     <string name="add_addon">Aggiungi un componente aggiuntivo</string>
 
-    <string name="add_addon_detail">Collega aveu a un server di componenti aggiuntivi che gestisci o di cui hai un link</string>
+    <string name="add_addon_detail">Collega daze a un server di componenti aggiuntivi che gestisci o di cui hai un link</string>
 
-    <string name="addon_url_description">Incolla l\'URL del componente aggiuntivo — radice o manifest.json. aveu leggerà i contenuti disponibili.</string>
+    <string name="addon_url_description">Incolla l\'URL del componente aggiuntivo — radice o manifest.json. daze leggerà i contenuti disponibili.</string>
 
 
     <string name="blur_unfocused_lyrics">Sfoca testi non a fuoco</string>
@@ -886,8 +797,6 @@
     <string name="export_compatible_downloads">Esporta download compatibili</string>
     <string name="sync_downloaded_playlists">Mantieni aggiornate le playlist</string>
     <string name="sync_downloaded_playlists_subtitle">Controlla due volte al giorno e scarica i brani aggiunti alle playlist scaricate</string>
-    <string name="download_liked_songs">Scarica i brani che ti piacciono</string>
-    <string name="download_liked_songs_subtitle">Scarica i brani che ti piacciono e ogni brano a cui metti mi piace da ora in poi</string>
     <string name="playlist_sync_ask_title">Nuovi brani in %1$s: %2$d</string>
     <string name="playlist_sync_ask_text">Tocca per scaricare</string>
     <string name="playlist_sync_done_title">Aggiunti a %1$s: %2$d</string>
@@ -895,16 +804,14 @@
 
     <string name="player_theme">Tema del lettore</string>
     <string name="player_theme_default">Predefinito</string>
-    <string name="player_theme_legacy">Mesh fluido</string>
+    <string name="player_theme_legacy">Fluido</string>
     <string name="player_theme_simple">Semplice</string>
     <string name="player_theme_default_subtitle">I colori della copertina proseguono sotto di essa</string>
     <string name="player_theme_simple_subtitle">La copertina sfocata dietro tutto il lettore</string>
 
-    <string name="player_theme_legacy_subtitle">Forme di colore lente dietro al lettore.</string>
+    <string name="player_theme_legacy_subtitle">Sfumature di colore animate dietro il lettore</string>
 
-    <string name="lyrics_debug_logs">Log di debug dei testi</string>
 
-    <string name="lyrics_debug_logs_subtitle">Mostra query API in tempo reale e attività dello scraper nel pannello dei testi</string>
 
     <string name="output_precision">Precisione di uscita</string>
 
@@ -912,18 +819,12 @@
     <string name="loudness_normalization">Normalizzazione del volume</string>
     <string name="loudness_normalization_subtitle">Porta ogni brano alla stessa intensità sonora</string>
     <string name="loudness_off_on_speaker">Disattiva sull\'altoparlante del telefono</string>
-    <string name="loudness_target">Intensità di destinazione</string>
-    <string name="loudness_target_subtitle">Più bassa per le cuffie; più alta per l\'auto o l\'altoparlante del telefono</string>
-    <string name="loudness_target_value">%1$s LUFS</string>
-    <string name="pipeline_loudness">Intensità</string>
     <string name="pipeline_loudness_gain">Guadagno</string>
     <string name="pipeline_loudness_measured">Misurata</string>
     <string name="pipeline_bit_exact">Bit-exact</string>
-    <string name="loudness_measuring">Misurazione…</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
 
-    <string name="shelf_100_on_repeat">In ripetizione continua</string>
 
     <string name="shelf_artists_on_the_rise">Artisti emergenti</string>
 
@@ -931,17 +832,13 @@
 
     <string name="shelf_charts">Classifiche</string>
 
-    <string name="shelf_commute">In viaggio</string>
 
     <string name="shelf_concerts">Concerti</string>
 
-    <string name="shelf_energy_boosters">Carica di energia</string>
 
     <string name="shelf_featured_playlists_for_you">Playlist in primo piano per te</string>
 
-    <string name="shelf_feel_good">Buonumore</string>
 
-    <string name="shelf_focus">Concentrazione</string>
 
     <string name="shelf_for_you">Per te</string>
 
@@ -957,11 +854,9 @@
 
     <string name="shelf_mixed_for_you">Mix per te</string>
 
-    <string name="shelf_new_albums_singles">Nuovi album e singoli</string>
 
     <string name="shelf_new_releases">Nuove uscite</string>
 
-    <string name="shelf_party">Festa</string>
 
     <string name="shelf_quick_picks">Scelte rapide</string>
 
@@ -969,11 +864,8 @@
 
     <string name="shelf_recommended_music_videos">Video musicali consigliati</string>
 
-    <string name="shelf_relax">Relax</string>
 
-    <string name="shelf_romance">Romantico</string>
 
-    <string name="shelf_sad">Malinconia</string>
 
     <string name="shelf_shorts">Shorts</string>
 
@@ -981,7 +873,6 @@
 
     <string name="shelf_single">Singolo</string>
 
-    <string name="shelf_sleep">Sonno</string>
 
     <string name="shelf_song_item">Brano</string>
 
@@ -993,7 +884,6 @@
 
     <string name="shelf_trending_community_playlists">Playlist popolari della community</string>
 
-    <string name="shelf_workout">Allenamento</string>
 
     <string name="shelf_youtube_charts">Classifiche di YouTube</string>
 
@@ -1003,7 +893,7 @@
 
     <string name="sort_library">Ordina</string>
 
-    <string name="source_unrecognised">aveu non riconosce questo link</string>
+    <string name="source_unrecognised">daze non riconosce questo link</string>
 
     <string name="source_skipped_by_quality">Non usato su %1$s · qualità impostata su %2$s</string>
 
@@ -1016,7 +906,6 @@
     <string name="sort_songs">Ordina brani</string>
 
     <string name="sort_default">Ordine predefinito</string>
-    <string name="sort_track_number">Numero traccia</string>
 
     <string name="unsubscribe">Annulla iscrizione</string>
 
@@ -1047,7 +936,7 @@
     <string name="smart_version_alignment">Allineamento audio intelligente</string>
     <string name="smart_version_alignment_subtitle">Analizza le forme d\'onda per trovare l\'esatto punto di riproduzione corrispondente</string>
 
-    <string name="equalizer_footer">Shapes the sound inside aveu, before it reaches the system.</string>
+    <string name="equalizer_footer">Shapes the sound inside daze, before it reaches the system.</string>
 
     <string name="equalizer_dynamic">Dynamic</string>
 
@@ -1090,7 +979,7 @@
 
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
 
-    <string name="system_equalizer_footer">Runs after aveu\'s, on the whole audio session. Using both applies both.</string>
+    <string name="system_equalizer_footer">Runs after daze\'s, on the whole audio session. Using both applies both.</string>
 
     <string name="eq_preset_flat">Flat</string>
 
@@ -1215,6 +1104,12 @@
     </plurals>
     <string name="party_queue_full">La coda è piena (massimo %d brani nel party)</string>
 
+    <string name="paxsenix_api_key">PaxSenix API key</string>
+
+    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
+
+    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
+
 
 
 
@@ -1226,6 +1121,8 @@
 
 
     <string name="source_needs_lossless_output">Richiede un’uscita lossless · usa un dispositivo compatibile con il lossless</string>
+    <string name="source_needs_update">Questo add-on non è aggiornato. Funziona ancora, ma chiedi al suo sviluppatore di aggiornarlo seguendo la documentazione più recente degli add-on daze.</string>
+    <string name="source_outdated">Add-on obsoleto</string>
     <string name="source_needs_lossless_bt_codec">Richiede un’uscita lossless · il Bluetooth usa %1$s; usa un dispositivo compatibile con il lossless</string>
     <string name="source_needs_lossless_bt_unknown">Richiede un’uscita lossless · impossibile sapere quale codec Bluetooth è in uso</string>
     <string name="source_downloads_on">Download consentiti</string>
@@ -1256,7 +1153,6 @@
     <string name="spotify">Spotify</string>
     <string name="spotify_connect_subtitle">Accedi per caricare le tue playlist. La riproduzione usa YouTube Music.</string>
     <string name="spotify_disconnect">Disconnetti</string>
-    <string name="spotify_empty_playlists">Nessuna playlist su questo account</string>
     <string name="spotify_empty_tracks">Questa playlist non ha brani</string>
     <string name="spotify_import_button">Importa</string>
     <string name="spotify_import_description">Incolla il collegamento di una playlist pubblica. I brani vengono abbinati su YouTube Music.</string>
@@ -1275,7 +1171,6 @@
     <string name="spotify_library_subtitle">Le tue playlist Spotify</string>
     <string name="spotify_sign_in">Accedi con Spotify</string>
     <string name="spotify_use_spdc_token">Usa token sp_dc</string>
-    <string name="spotify_track_unavailable">Impossibile trovare quel brano su YouTube Music</string>
     <string name="artist_signatures">Firme degli artisti</string>
     <string name="artist_signatures_subtitle">Mostra una firma a mano quando Apple Music non ha un logo del titolo</string>
     <string name="artist_signatures_url">URL dell\'API delle firme</string>
@@ -1285,6 +1180,7 @@
     <string name="search_source_addons">Addon</string>
     <string name="search_addons_none">Nessun addon attivo. Aggiungine uno in Impostazioni → Fonti.</string>
     <string name="app_icon">Icona dell’app</string>
+    <string name="app_icon_default">Predefinita</string>
     <string name="show_queue_history">Mostra cronologia della coda</string>
     <string name="show_queue_history_subtitle">Mostra fino a 25 brani riprodotti sopra «In riproduzione» nella coda</string>
     <string name="not_enough_this_week">Ascolta ancora qualche brano questa settimana per sbloccare il tuo Replay.</string>
@@ -1296,7 +1192,7 @@
     <string name="replay_period_monthly">Mensile</string>
     <string name="replay_period_yearly">Annuale</string>
     <string name="replay_period_lifetime">Di sempre</string>
-    <string name="onboarding_title">Milioni di brani, in streaming su aveu</string>
+    <string name="onboarding_title">Ascolta senza limiti</string>
     <string name="onboarding_name_prompt">Come vuoi che ti chiamiamo?</string>
     <string name="onboarding_name_hint">Il tuo nome</string>
     <string name="onboarding_name_footer">Gli amici lo vedono quando usi Ascolto condiviso. Potrai cambiarlo più tardi in Impostazioni.</string>
@@ -1305,6 +1201,8 @@
     <string name="onboarding_connect_body">Porta con te libreria, playlist e mix e avvia una sessione di Ascolto condiviso con gli amici.</string>
     <string name="onboarding_sign_in_google">Accedi con Google</string>
     <string name="onboarding_skip_sign_in">Salta l’accesso</string>
+    <string name="onboarding_connect_spotify">Continua con Spotify</string>
+    <string name="onboarding_connect_discord">Continua con Discord</string>
     <string name="onboarding_back">Indietro</string>
     <string name="signed_by">Firmato da %1$s</string>
     <string name="song_info">Informazioni sul brano</string>
@@ -1342,14 +1240,14 @@
     <string name="show_listen_together_button_subtitle">Se disattivato, il lettore mostra solo il pulsante dell\'uscita audio tra il testo e la coda</string>
     <string name="font">Carattere</string>
     <string name="font_default">Predefinito</string>
-    <string name="font_legacy">Originale</string>
-    <string name="font_default_subtitle">aveu Display · Pesi di Apple Music</string>
-    <string name="font_legacy_subtitle">aveu Display · Pesi marcati originali</string>
-    <string name="font_footer">aveu Display con caratteri più marcati e compatti.</string>
+    <string name="font_legacy">Classico</string>
+    <string name="font_default_subtitle">SF Pro Display · Pesi di Apple Music</string>
+    <string name="font_legacy_subtitle">SF Pro Display · Pesi marcati originali</string>
+    <string name="font_footer">Classico riporta il carattere più marcato e compatto che l\'app usava prima di essere allineata ad Apple Music.</string>
     <string name="bit_perfect_output">Uscita bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">L\'uscita bit-perfect è pronta, quindi le impostazioni in grigio vengono ignorate e le versioni Dolby Atmos non vengono richieste. Tornano a funzionare quando il DAC viene scollegato o la modalità è disattivata.</string>
-    <string name="bit_perfect_sheet_warning">Invia il brano al DAC senza modifiche. Equalizzatore, normalizzazione del volume, dissolvenza incrociata, Automix, velocità di riproduzione e volume di aveu vengono ignorati.</string>
-    <string name="bit_perfect_mode_off_subtitle">L\'audio passa dal mixer di Android e dagli effetti di aveu.</string>
+    <string name="bit_perfect_sheet_warning">Invia il brano al DAC senza modifiche. Equalizzatore, normalizzazione del volume, dissolvenza incrociata, Automix, velocità di riproduzione e volume di daze vengono ignorati.</string>
+    <string name="bit_perfect_mode_off_subtitle">L\'audio passa dal mixer di Android e dagli effetti di daze.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
     <string name="bit_perfect_mode_usb_android_subtitle">Android 14 apre il DAC alla frequenza e alla profondità di bit di ciascun brano, senza mixaggio né ricampionamento.</string>
     <string name="bit_perfect_requires_android_14">Richiede Android 14 o versioni successive</string>
@@ -1357,13 +1255,13 @@
     <string name="bit_perfect_mode_dap_exclusive_subtitle">Per lettori musicali con DAC proprio. Apre l\'uscita cuffie o linea in esclusiva alla frequenza di ciascun brano. Non tutti i dispositivi concedono la modalità esclusiva.</string>
     <string name="bit_perfect_requires_android_8_1">Richiede Android 8.1 o versioni successive</string>
     <string name="bit_perfect_mode_usb_direct">DAC USB (driver diretto)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">aveu gestisce direttamente il DAC, su qualsiasi versione di Android, e ne imposta il volume sul DAC. Richiede l\'autorizzazione USB. Può essere molto più forte dell\'uscita normale.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">daze gestisce direttamente il DAC, su qualsiasi versione di Android, e ne imposta il volume sul DAC. Richiede l\'autorizzazione USB. Può essere molto più forte dell\'uscita normale.</string>
     <string name="dac_volume">Volume del DAC</string>
     <string name="dac_volume_subtitle">Impostato sul DAC stesso; la musica non viene riscalata</string>
     <string name="usb_allow_fixed_volume">Consenti DAC senza controllo del volume</string>
     <string name="usb_allow_fixed_volume_subtitle">Altrimenti questo DAC riproduce tramite l\'uscita normale</string>
     <string name="usb_allow_fixed_volume_confirm_title">Riprodurre a piena scala?</string>
-    <string name="usb_allow_fixed_volume_confirm_message">aveu non può impostare il volume di questo tipo di DAC, quindi riproduce a piena scala e solo la sua manopola, se presente, controlla il livello. Può essere pericolosamente forte con cuffie sensibili.</string>
+    <string name="usb_allow_fixed_volume_confirm_message">daze non può impostare il volume di questo tipo di DAC, quindi riproduce a piena scala e solo la sua manopola, se presente, controlla il livello. Può essere pericolosamente forte con cuffie sensibili.</string>
     <string name="convert_for_limited_dac">Converti per DAC meno potenti</string>
     <string name="convert_for_limited_dac_subtitle">Converte i brani oltre il limite del tuo DAC nel suo formato più alto. I brani potrebbero impiegare più tempo ad avviarsi e non saranno bit-perfect rispetto all\'originale.</string>
     <string name="bit_perfect_confirm_title">Attivare l\'uscita bit-perfect?</string>
@@ -1373,187 +1271,74 @@
     <string name="bit_perfect_status_inexact">%1$s · non esatto: questa sorgente non è PCM lossless</string>
     <string name="bit_perfect_status_waiting">In attesa di un brano lossless su un\'uscita supportata</string>
     <string name="bit_perfect_status_unavailable">Non disponibile per questo brano (%1$s)</string>
-    <string name="find_a_playlist">Cerca una playlist</string>
-    <string name="no_playlists_match">Nessuna playlist corrisponde a “%1$s”</string>
-    <string name="hide_lyrics_preview">Nascondi testo</string>
-    <string name="hide_lyrics_preview_subtitle">Nasconde la riga del testo nel player</string>
-    <string name="show_total_duration">Mostra durata totale</string>
-    <string name="show_total_duration_subtitle">Mostra la durata completa del brano invece del tempo rimanente</string>
-    <string name="sleep_timer_fade_out">Dissolvenza prima della pausa</string>
-    <string name="sleep_timer_fade_out_subtitle">Abbassa gradualmente il volume negli ultimi 30 secondi</string>
-    <string name="disable_spotify_canvas">Disattiva Spotify Canvas</string>
-    <string name="disable_spotify_canvas_subtitle">Non usare mai Spotify Canvas. Le copertine animate arrivano dalle altre fonti</string>
-    <plurals name="queue_removed_count">
-        <item quantity="one">%1$d brano rimosso</item>
-        <item quantity="other">%1$d brani rimossi</item>
-    </plurals>
-    <string name="queue_removed_song">%1$s rimosso</string>
-    <string name="queue_undo_action">Annulla</string>
-    <string name="queue_cleared">Coda svuotata</string>
-    <string name="queue_selected_count">Selezionati: %1$d</string>
-    <string name="queue_playlist_added">Aggiunti %1$d brani su %2$d</string>
-    <string name="queue_playlist_partial">%1$s (%2$d incompatibili, %3$d già presenti, %4$d non riusciti)</string>
-    <!-- Google Drive backup (DriveBackupScreen) -->
-    <string name="drive_backup_title">Backup su Google Drive</string>
-    <string name="drive_backup_unavailable">Il backup su Google Drive richiede i servizi Google Play, non presenti su questo dispositivo.</string>
-    <string name="drive_backup_never">Mai</string>
-    <string name="drive_restore_failed">Ripristino non riuscito: %1$s</string>
-    <string name="drive_account_header">Account Google</string>
-    <string name="drive_connect_failed">Impossibile connettersi: %1$s</string>
-    <string name="drive_connect">Collega Google Drive</string>
-    <string name="drive_connect_subtitle">Scegli un account di questo telefono per il backup</string>
-    <string name="drive_sign_in_again_subtitle">L\'accesso a Google Drive è stato rimosso. Accedi di nuovo per continuare i backup.</string>
-    <string name="drive_sign_in_again">Accedi</string>
-    <string name="drive_restore_header">Ripristina</string>
-    <string name="drive_backup_footer">I backup sono conservati in una cartella dell\'app nascosta nel tuo Google Drive e occupano spazio di archiviazione. Password e accessi non sono mai inclusi. Per eliminarlo, apri Drive → Impostazioni → Gestisci app.</string>
-    <string name="drive_restore_connect_first">Collega prima un account Google</string>
-    <string name="drive_restore_action">Ripristina</string>
-    <string name="drive_disconnect_confirm_title">Scollegare Google Drive?</string>
-    <string name="drive_backup_restoring">Ripristino…</string>
-    <string name="drive_frequency_daily">Giornaliero</string>
-    <string name="drive_frequency_weekly">Settimanale</string>
-    <string name="drive_frequency_monthly">Mensile</string>
-    <!-- Google Drive sync across devices (DriveBackupScreen, DriveDevicesScreen) -->
-    <string name="drive_auto_sync_header">Sincronizzazione automatica</string>
-    <string name="drive_auto_sync_footer">Questo telefono carica la sua cronologia di ascolto e scarica quella degli altri tuoi dispositivi in background quando la batteria non è scarica. Una sincronizzazione manuale conta per la pianificazione.</string>
-    <string name="drive_choose_device">Scegli il dispositivo di questo telefono</string>
-    <string name="drive_choose_device_subtitle">Esegui il backup come nuovo dispositivo o ripristina come uno già presente su Drive</string>
-    <string name="drive_device_not_set">Scegli dispositivo</string>
-    <string name="drive_device_synced">Sincronizzato il %1$s</string>
-    <string name="drive_devices_checking">Ricerca dei dispositivi…</string>
-    <string name="drive_devices_failed">Impossibile caricare i dispositivi: %1$s</string>
-    <string name="drive_devices_footer">L\'ascolto di tutti i dispositivi si somma in Replay. Tocca un dispositivo per eliminarne il backup.</string>
-    <string name="drive_devices_header">Dispositivi</string>
-    <string name="drive_devices_none">Ancora nessun dispositivo in questo account</string>
-    <string name="drive_devices_none_other">Ancora nessun altro dispositivo in questo account</string>
-    <string name="drive_devices_title">Backup o ripristino come</string>
-    <string name="drive_forked_notice">Un altro telefono è stato ripristinato come questo dispositivo, quindi questo telefono ora si sincronizza come %1$s.</string>
-    <string name="drive_new_device">Backup come nuovo dispositivo</string>
-    <string name="drive_new_device_footer">L\'ascolto di questo telefono resta un dispositivo a sé. Quello degli altri tuoi dispositivi si aggiunge in Replay.</string>
-    <string name="drive_remove_confirm_title">Eliminare il backup di %1$s?</string>
-    <string name="drive_remove_confirm_body">Il suo backup viene eliminato da Google Drive e il suo ascolto esce da Replay su tutti i tuoi dispositivi. Non si può annullare.</string>
-    <string name="drive_delete_mine_body">Il backup di questo telefono viene eliminato da Google Drive e la sincronizzazione automatica viene disattivata. Replay su questo telefono conserva tutto, e Sincronizza ora avvia un nuovo backup.</string>
-    <string name="drive_rename">Rinomina</string>
-    <string name="drive_rename_title">Rinomina questo telefono</string>
-    <string name="drive_rename_message">Gli altri tuoi dispositivi mostreranno questo telefono con questo nome.</string>
-    <string name="drive_restore_as_done">Ora sincronizzato come %1$s · %2$s</string>
-    <string name="drive_restore_as_footer">Questo telefono diventa il dispositivo scelto: la sua cronologia di ascolto e le sue impostazioni sostituiscono quelle di questo telefono.</string>
-    <string name="drive_restore_as_header">Ripristina come</string>
-    <string name="drive_restore_as_subtitle">Scegli un dispositivo su Drive da cui continuare</string>
-    <string name="drive_restore_as_title">Ripristina come un altro dispositivo</string>
-    <string name="drive_sync_done">Sincronizzato ora</string>
-    <string name="drive_sync_downloading">Download da %1$s · %2$d di %3$d</string>
-    <string name="drive_sync_failed">Sincronizzazione non riuscita: %1$s</string>
-    <string name="drive_sync_last">Ultima sincronizzazione</string>
-    <string name="drive_sync_now">Sincronizza ora</string>
-    <string name="drive_sync_preparing">Preparazione della sincronizzazione…</string>
-    <string name="drive_sync_uploading">Caricamento del mese %1$d di %2$d</string>
-    <string name="drive_this_phone">Questo telefono</string>
-    <string name="drive_this_phone_header">Questo telefono</string>
-    <string name="drive_this_phone_subtitle">Il dispositivo con cui questo telefono esegue il backup</string>
-    <string name="drive_restore_confirm_title">Ripristinare come %1$s?</string>
-    <string name="drive_restore_confirm_body">Questo telefono diventa %1$s. La sua cronologia di ascolto e le sue impostazioni sostituiscono quelle di questo telefono, che da ora si sincronizza come %1$s. Gli accessi non sono inclusi.</string>
-    <string name="drive_disconnect_confirm_body">La sincronizzazione si ferma. Tutto ciò che è su Drive viene mantenuto e l\'ascolto degli altri dispositivi viene rimosso da Replay su questo telefono finché non ti ricolleghi.</string>
-    <string name="drive_backup_row_subtitle">Backup e sincronizzazione di Replay tra i tuoi dispositivi</string>
-    <string name="drive_over_cellular">Sincronizza con dati mobili</string>
-    <string name="drive_over_cellular_subtitle">Se disattivato, le sincronizzazioni automatiche attendono il Wi-Fi</string>
-    <string name="automix_art_transition">Transizione copertina</string>
-    <string name="automix_art_transition_subtitle">Sfuma le copertine tra i brani durante AutoMix.</string>
-    <string name="automix_mini_art_transition">Transizione copertina nel mini player</string>
-    <string name="automix_mini_art_transition_subtitle">Mostra le transizioni delle copertine nel mini player durante AutoMix.</string>
-    <string name="show_best_part">Pulsante Parte migliore</string>
-    <string name="show_best_part_subtitle">Un pulsante sulla copertina che salta alla parte del brano più riascoltata</string>
-    <string name="replay_year_open">Apri il tuo Replay %1$s</string>
-    <string name="replay_year_building">Stiamo preparando il tuo anno…</string>
-    <string name="replay_year_opener_start">Il tuo</string>
-    <string name="replay_year_opener_end">su aveu</string>
-    <string name="replay_year_opener_detail">Ripercorriamo quello che hai ascoltato.</string>
-    <string name="replay_year_minutes_start">Quest’anno hai ascoltato per</string>
-    <plurals name="replay_year_minutes_word">
-        <item quantity="one">minuto</item>
-        <item quantity="many">minuti</item>
-        <item quantity="other">minuti</item>
-    </plurals>
-    <string name="replay_year_minutes_days_start">Cioè</string>
-    <string name="replay_year_minutes_days_value">%1$s giorni</string>
-    <string name="replay_year_minutes_hours_value">%1$s ore</string>
-    <string name="replay_year_minutes_days_end">di musica.</string>
-    <string name="replay_year_busiest_start">Il tuo giorno più intenso è stato</string>
-    <string name="replay_year_busiest_minutes">%1$s minuti di musica in un giorno</string>
-    <string name="replay_year_busiest_song">Soprattutto %1$s</string>
-    <string name="replay_year_clock_start">Ti accendevi verso le</string>
-    <string name="replay_year_night_owl">Nottambulo</string>
-    <string name="replay_year_night_owl_detail">Gran parte dei tuoi ascolti è avvenuta dopo le 22.</string>
-    <string name="replay_year_early_bird">Mattiniero</string>
-    <string name="replay_year_early_bird_detail">Le tue giornate iniziavano con la musica prima delle 10.</string>
-    <string name="replay_year_golden_hour">Ora d’oro</string>
-    <string name="replay_year_golden_hour_detail">La musica usciva di sera.</string>
-    <string name="replay_year_daytime">Sognatore diurno</string>
-    <string name="replay_year_daytime_detail">Hai tenuto la musica accesa per tutto il giorno.</string>
-    <string name="replay_year_all_day">A ogni ora</string>
-    <string name="replay_year_all_day_detail">Mattina, pomeriggio o notte, c’era sempre qualcosa in riproduzione.</string>
-    <string name="replay_year_genres_start">Il tuo sound di quest’anno</string>
-    <string name="replay_year_artist_start">Il tuo artista preferito di quest’anno è stato…</string>
-    <string name="replay_year_minutes_together">%1$s minuti insieme</string>
-    <string name="replay_year_top_artists">I tuoi artisti preferiti</string>
-    <string name="replay_year_song_start">E il tuo brano dell’anno…</string>
-    <plurals name="replay_year_played_times">
-        <item quantity="one">Riprodotto %1$s volta</item>
-        <item quantity="many">Riprodotto %1$s volte</item>
-        <item quantity="other">Riprodotto %1$s volte</item>
-    </plurals>
-    <string name="replay_year_top_songs">Gli altri tuoi brani preferiti</string>
-    <string name="replay_year_albums">Gli album in cui hai vissuto</string>
-    <string name="replay_year_months">Il tuo anno, mese per mese</string>
-    <string name="replay_year_discovery_start">Quest’anno hai esplorato</string>
-    <plurals name="replay_year_songs_word">
-        <item quantity="one">brano</item>
-        <item quantity="many">brani</item>
-        <item quantity="other">brani</item>
-    </plurals>
-    <plurals name="replay_year_artists_word">
-        <item quantity="one">artista</item>
-        <item quantity="many">artisti</item>
-        <item quantity="other">artisti</item>
-    </plurals>
-    <plurals name="replay_year_albums_word">
-        <item quantity="one">album</item>
-        <item quantity="many">album</item>
-        <item quantity="other">album</item>
-    </plurals>
-    <string name="replay_year_summary_title">Il tuo %1$s</string>
-    <string name="replay_year_summary_artists">Artisti preferiti</string>
-    <string name="replay_year_summary_songs">Brani preferiti</string>
-    <string name="replay_year_summary_minutes">Minuti ascoltati</string>
-    <string name="replay_year_mute">Disattiva l’audio della storia</string>
-    <string name="replay_year_unmute">Riattiva l’audio della storia</string>
-    <string name="automix_model_beat">Beat detection model</string>
-    <string name="automix_model_vocals">Vocal separation model</string>
-    <string name="automix_model_install">Install · %1$d MB</string>
-    <string name="automix_model_installing">Downloading… %1$d%%</string>
-    <string name="automix_model_installed">Installed · %1$d MB · Tap to remove</string>
-    <string name="automix_model_failed_single">Download failed · Tap to retry</string>
-    <string name="automix_model_source_action">Source</string>
-    <string name="automix_model_source_title">AI model source</string>
-    <string name="automix_model_source_message">Paste a direct HTTPS download URL, including a GitHub raw or release asset URL. The downloaded file must match the aveu model size and SHA-256 checks.</string>
-    <string name="automix_model_source_hint">HTTPS model URL</string>
-    <string name="automix_model_source_reset">aveu GitHub</string>
-    <string name="automix_model_source_invalid">Enter a valid HTTPS URL.</string>
-    <string name="persian">Persiano</string>
-    <string name="download_artist_catalog">Scarica il catalogo artista</string>
-    <string name="preparing_artist_catalog">Preparazione del catalogo artista…</string>
-    <string name="source_requires_original_app">Questa fonte accetta solo autorizzazioni dalla propria app ufficiale.</string>
-    <string name="app_icon_black_on_white">Nero su bianco</string>
-    <string name="app_icon_white_on_black">Bianco su nero</string>
-  <string name="navigation_bar_size">Dimensione della barra di navigazione</string>
-  <string name="navigation_bar_size_subtitle">Aumenta la barra di navigazione in basso.</string>
-  <string name="mini_player_size">Dimensione del mini player</string>
-  <string name="mini_player_size_subtitle">Aumenta il mini player.</string>
-  <string name="size_percent">%1$d%%</string>
-    <string name="share_listening_status">Condividi lo stato di ascolto</string>
-    <string name="share_listening_status_detail">Includi questo lettore nel conteggio pubblico di chi ascolta su aveu mentre la musica è in riproduzione.</string>
-    <string name="navigation_text_size">Dimensione del testo di navigazione</string>
-    <string name="navigation_text_size_subtitle">Ridimensiona le etichette di navigazione in basso indipendentemente dalla barra e dalle icone.</string>
-    <string name="search_source_all">Tutti</string>
-    <string name="youtube_music_source_detail">Usa YouTube Music per l audio. Home, Radio e Cerca possono continuare a usare il suo catalogo.</string>
+    <string name="automix_overview">Panoramica di Automix</string>
+    <string name="diwali_title">daze ti augura un felice Diwali</string>
+    <string name="diwali_subtitle">Che questa festa delle luci riempia la tua casa di gioia e le tue giornate di musica.</string>
+    <string name="diwali_cta">Festeggiamo</string>
+    <string name="excor_fallback">Ripiego eXcor</string>
+    <string name="excor_fallback_subtitle">Se InnerTube non trova uno stream, prova eXcor prima dell\'estrattore più lento</string>
+    <string name="radio">Radio</string>
+    <string name="search_stations">Cerca stazioni</string>
+    <string name="couldnt_load_radio">Impossibile caricare le stazioni</string>
+    <string name="radio_no_stations">Nessuna stazione</string>
+    <string name="hide_radio_tab">Nascondi scheda Radio</string>
+    <string name="hide_radio_tab_subtitle">Rimuove le stazioni in diretta dalla barra delle schede</string>
+    <string name="radio_intro_title">Radio in diretta</string>
+    <string name="radio_intro_body">Stazioni in diretta da tutto il mondo. Non fa per te? Puoi nascondere questa scheda.</string>
+    <string name="radio_intro_keep">Tieni Radio</string>
+    <string name="radio_intro_later">Puoi nascondere la scheda Radio quando vuoi in Impostazioni > Varie.</string>
+    <string name="podcasts">Podcast</string>
+    <string name="hide_podcasts_tab">Nascondi la scheda Podcast</string>
+    <string name="hide_podcasts_tab_subtitle">Rimuove i podcast dalla barra delle schede</string>
+    <string name="podcasts_intro_body">Programmi ed episodi da YouTube Music. Non fa per te? Puoi nascondere questa scheda.</string>
+    <string name="podcasts_intro_keep">Tieni Podcast</string>
+    <string name="podcasts_intro_later">Puoi nascondere la scheda Podcast in qualsiasi momento in Impostazioni &gt; Varie.</string>
+    <string name="support_tip_title">Ti piace daze?</string>
+    <string name="support_tip_body">daze è gratis ed è fatto da una persona sola. Una piccola mancia lo tiene in vita.</string>
+    <string name="support_tip_action">Mancia su Ko-fi</string>
+    <string name="support_star_title">Ti piace daze?</string>
+    <string name="support_star_body">Una stella su GitHub aiuta più persone a trovarlo.</string>
+    <string name="support_star_action">Stella su GitHub</string>
+    <string name="not_now">Non ora</string>
+    <string name="dont_show_again">Non mostrare più</string>
+    <string name="recognize_song">Riconosci brano</string>
+    <string name="recognize_listening">In ascolto…</string>
+    <string name="recognize_matching">Cerco il brano…</string>
+    <string name="recognize_listening_body">Avvicina il telefono alla musica.</string>
+    <string name="recognize_no_match">Nessun risultato</string>
+    <string name="recognize_no_match_body">Brano non riconosciuto. Riprova più vicino alla musica.</string>
+    <string name="recognize_find">Trova in daze</string>
+    <string name="car_mode">daze Car</string>
+    <string name="car_mode_subtitle">Per autoradio: orizzontale e lo schermo resta acceso</string>
+    <string name="classic_search">Ricerca classica</string>
+    <string name="classic_search_subtitle">Una pagina di ricerca semplice al posto delle categorie colorate</string>
+    <string name="enable_youtube_search">Attiva la ricerca YouTube</string>
+    <string name="enable_youtube_search_subtitle">Aggiunge un filtro YouTube per i video oltre YouTube Music</string>
+    <string name="audio_effects">Effetti audio</string>
+    <string name="audio_rotation">Rotazione 8D</string>
+    <string name="audio_rotation_subtitle">Sposta il suono stereo tra sinistra e destra senza cambiare la velocità. Ideale con le cuffie.</string>
+    <string name="audio_rotation_time">Durata della rotazione</string>
+    <string name="audio_effect_seconds">%1$d s</string>
+    <string name="audio_reverb">Riverbero</string>
+    <string name="audio_reverb_subtitle">Aggiunge una leggera atmosfera ambientale alla riproduzione PCM.</string>
+    <string name="audio_reverb_amount">Mix ambientale</string>
+    <string name="audio_effects_onboarding">Un suono tutto tuo.</string>
+    <string name="audio_effects_onboarding_detail">Prova gli effetti audio facoltativi. Puoi regolarli quando vuoi nelle impostazioni di riproduzione.</string>
+    <string name="auto_download_listened_songs">Scarica automaticamente i brani ascoltati</string>
+    <string name="auto_download_listened_songs_subtitle">Salva un brano per l&#x2019;ascolto offline dopo un ascolto sufficiente. Modifica la qualit&#xe0; nelle impostazioni dei download.</string>
+    <string name="recognize_choose_body">Scegli un suono vicino o l’audio riprodotto su questo dispositivo.</string>
+    <string name="recognize_nearby_sound">Suono vicino</string>
+    <string name="recognize_device_audio">Audio su questo dispositivo</string>
+    <string name="recognize_device_listening_body">Ascolto dei contenuti multimediali che consentono la cattura audio. Alcune app la bloccano.</string>
+    <string name="recognize_permission_denied">Per riconoscere l’audio serve l’accesso al microfono. Consenti l’autorizzazione nelle impostazioni dell’app e riprova.</string>
+    <string name="recognize_capture_cancelled">L’autorizzazione di acquisizione schermo di Android è stata annullata.</string>
+    <string name="recognize_capture_stopped">Android ha interrotto la sessione di acquisizione audio.</string>
+    <string name="recognize_device_capture_failed">Impossibile acquisire l’audio riprodotto su questo dispositivo.</string>
+    <string name="recognize_device_unsupported">Il riconoscimento dell’audio del dispositivo richiede Android 10 o versioni successive.</string>
+    <string name="recognize_no_capturable_audio">Nessun audio disponibile per l’acquisizione. L’app di riproduzione potrebbe bloccarla.</string>
+    <string name="recognize_error">Riconoscimento non disponibile</string>
+    <string name="recognize_again">Scegli un’altra fonte</string>
+    <string name="recognize_notification_channel">Riconoscimento musicale</string>
+    <string name="recognize_notification_title">Riconoscimento di un brano</string>
+    <string name="recognize_notification_body">Ascolto dell’audio su questo dispositivo</string>
 </resources>

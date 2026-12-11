@@ -1,13 +1,4 @@
-/*
- * Copyright (C) 2026 aveu Project
- *
- * Adapted from Mornye (https://github.com/mornyeapp/Mornye),
- * rust_backend/crates/mobile/src/usb_audio/transport.rs,
- * Copyright 2026 zarzet.
- *
- * SPDX-License-Identifier: LGPL-3.0-only
- */
-
+// SPDX-License-Identifier: LGPL-3.0-only
 // A mixer-free USB Audio Class output: Android grants permission and opens
 // the device; one worker thread here owns libusb, the claimed interfaces,
 // four isochronous OUT transfers and the explicit feedback transfer. No
@@ -27,15 +18,6 @@
 #include <libusb.h>
 #include <sys/resource.h>
 #include <sys/time.h>
-
-#include "iso_packet_policy.h"
-
-using aveu::usb::IsoPacketView;
-using aveu::usb::packetCompleted;
-using aveu::usb::packetMusicBytes;
-using aveu::usb::packetShort;
-using aveu::usb::packetUnsentLength;
-using aveu::usb::packetUnsentOffset;
 
 #include <algorithm>
 #include <chrono>
@@ -142,64 +124,12 @@ struct Slot {
 
     bool success() const {
         if (transfer->status != LIBUSB_TRANSFER_COMPLETED) return false;
-        const bool outbound = (transfer->endpoint & 0x80) == 0;
         for (int i = 0; i < transfer->num_iso_packets; ++i) {
             const auto &packet = transfer->iso_packet_desc[i];
-            if (!packetCompleted({
-                    packet.status == LIBUSB_TRANSFER_COMPLETED,
-                    outbound,
-                    packet.length,
-                    packet.actual_length,
-                })) {
-                return false;
-            }
+            if (packet.status != LIBUSB_TRANSFER_COMPLETED) return false;
+            if ((transfer->endpoint & 0x80) == 0 && packet.actual_length != packet.length) return false;
         }
         return true;
-    }
-
-    // A short isochronous completion is a recoverable underrun, not a route
-    // loss. The bytes the device did not accept are zeroed before this buffer
-    // is submitted again, so stale audio is never mistaken for new samples.
-    void padShortPackets() {
-        const bool outbound = (transfer->endpoint & 0x80) == 0;
-        std::size_t start = 0;
-        for (int i = 0; i < transfer->num_iso_packets; ++i) {
-            const auto &packet = transfer->iso_packet_desc[i];
-            const IsoPacketView view{
-                packet.status == LIBUSB_TRANSFER_COMPLETED,
-                outbound,
-                packet.length,
-                packet.actual_length,
-            };
-            if (packetShort(view)) {
-                const std::size_t from = packetUnsentOffset(view, start);
-                const std::size_t count = packetUnsentLength(view);
-                if (from + count <= bytes.size()) {
-                    std::fill(bytes.begin() + static_cast<long>(from),
-                              bytes.begin() + static_cast<long>(from + count), 0);
-                }
-            }
-            start += packet.length;
-        }
-    }
-
-    // Music frames the device actually accepted: the queued audio at the
-    // front of the buffer, less whatever a short packet left unsent. The
-    // silence padding after it never counts, so the played-frame clock stops
-    // when the queue runs dry instead of running on with the padding.
-    std::size_t acceptedMusicFrames(std::size_t frameBytes) const {
-        if (frameBytes == 0) return 0;
-        const std::size_t musicBytes = static_cast<std::size_t>(musicFrames) * frameBytes;
-        std::size_t start = 0;
-        std::size_t accepted = 0;
-        for (int i = 0; i < transfer->num_iso_packets; ++i) {
-            const auto &packet = transfer->iso_packet_desc[i];
-            accepted += packetMusicBytes(
-                {packet.status == LIBUSB_TRANSFER_COMPLETED, true, packet.length, packet.actual_length},
-                start, musicBytes);
-            start += packet.length;
-        }
-        return accepted / frameBytes;
     }
 
     size_t actual() const { return transfer->iso_packet_desc[0].actual_length; }
@@ -384,8 +314,7 @@ public:
             for (auto &slot : slots) {
                 if (slot->pending || !slot->submitted) continue;
                 require(slot->success(), "USB audio transfer failed");
-                slot->padShortPackets();
-                state.frames += slot->acceptedMusicFrames(frame);
+                state.frames += slot->musicFrames;
                 slot->musicFrames = 0;
                 slot->submitted = false;
             }
@@ -614,12 +543,11 @@ std::vector<Candidate> decode(const jint *v, jsize length) {
 }
 } // namespace
 
-#define JNI_USB(name) Java_app_aveu_night_playback_audio_bitperfect_usb_UsbDirectNative_##name
+#define JNI_USB(name) Java_app_daze_night_playback_audio_bitperfect_usb_UsbDirectNative_##name
 
 extern "C" {
 JNIEXPORT jlong JNICALL JNI_USB(open)(JNIEnv *env, jobject, jint fd, jintArray candidates) {
     try {
-        require(candidates != nullptr, "USB candidate list is null");
         const jsize length = env->GetArrayLength(candidates);
         std::vector<jint> values(static_cast<size_t>(length));
         env->GetIntArrayRegion(candidates, 0, length, values.data());
@@ -662,7 +590,6 @@ JNIEXPORT jlong JNICALL JNI_USB(frames)(JNIEnv *env, jobject, jlong handle) {
 JNIEXPORT jbyteArray JNICALL JNI_USB(control)(JNIEnv *env, jobject, jlong handle, jboolean input, jint request,
                                               jint value, jint index, jbyteArray data) {
     try {
-        require(data != nullptr, "USB control buffer is null");
         const jsize length = env->GetArrayLength(data);
         require(length >= 0 && length <= 1024, "Invalid USB control length");
         std::vector<uint8_t> bytes(static_cast<size_t>(length));

@@ -1,26 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /*
  * Ported from Orchard (https://github.com/SFG5453/Orchard), whose native mel
  * front end this file is adapted from almost unchanged: every constant here
  * is dictated by the Beat This! model's training data, not a preference, so
  * reimplementing it from a description would silently retrain the input
  * distribution the network has never seen.
- *
- * Copyright (C) 2026 SFG545 (original Orchard implementation)
- * Copyright (C) 2026 Kushagra Singh (AVEU adaptation)
- *
- * Orchard's original source is licensed under the GNU Affero General Public
- * License, version 3 or later. Per AGPLv3 section 13, this file is combined
- * here into AVEU -- a work licensed under the GNU General Public
- * License, version 3 or later -- and remains itself governed by the AGPLv3
- * as part of that combination.
- *
- * This program is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
- * General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
 // Log-mel spectrogram front end for the Beat This! beat/downbeat model.
@@ -44,7 +28,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace aveu::smart {
+namespace daze::smart {
 
 // The model's input rate. Audio at any other rate is refused rather than
 // resampled here, because resampling belongs upstream where the decoded
@@ -76,4 +60,4 @@ BeatSpectrogram ComputeBeatSpectrogram(
   double sample_rate
 );
 
-}  // namespace aveu::smart
+}  // namespace daze::smart

@@ -1,5 +1,5 @@
 {
     global:
-        Java_app_aveu_night_playback_audio_bitperfect_*;
+        Java_app_daze_night_playback_audio_bitperfect_*;
     local: *;
 };

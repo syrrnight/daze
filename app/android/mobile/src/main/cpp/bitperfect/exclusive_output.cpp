@@ -1,13 +1,4 @@
-/*
- * Copyright (C) 2026 aveu Project
- *
- * Adapted from Mornye (https://github.com/mornyeapp/Mornye),
- * android/app/src/main/cpp/native_audio.cpp (ExclusiveOutput),
- * Copyright 2026 zarzet.
- *
- * SPDX-License-Identifier: LGPL-3.0-only
- */
-
+// SPDX-License-Identifier: LGPL-3.0-only
 // Exact-rate PCM through an AAudio exclusive stream (Oboe), for players with
 // a built-in DAC. Exclusive is only a request: Android may grant a shared
 // stream instead, and a shared stream is mixed. The stream is accepted only
@@ -251,7 +242,7 @@ public:
 Handles<ExclusiveOutput> outputs;
 } // namespace
 
-#define JNI_EXCLUSIVE(name) Java_app_aveu_night_playback_audio_bitperfect_ExclusiveNative_##name
+#define JNI_EXCLUSIVE(name) Java_app_daze_night_playback_audio_bitperfect_ExclusiveNative_##name
 
 extern "C" {
 JNIEXPORT jlong JNICALL JNI_EXCLUSIVE(open)(JNIEnv *env, jobject, jint rate, jint channels, jint bits,

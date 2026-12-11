@@ -1,14 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="list_scrollbar">פס גלילה ברשימות</string>
-    <string name="list_scrollbar_subtitle">גררו את הפס שבקצה המסך כדי לעבור במהירות בין שירים ברשימות השמעה, באלבומים ובהורדות.</string>
-    <string name="app_name">aveu</string>
+    <string name="app_name">daze</string>
     <string name="playback_channel_name">מתנגן כעת</string>
-    <string name="download_channel_name">הורדות</string>
-    <string name="download_channel_description">שירים שנשמרים בתיקיית המוזיקה שלך</string>
     <string name="download_notification_title">מוריד</string>
     <string name="download_notification_starting">מתחיל</string>
-    <string name="download_notification_queued">%1$s · עוד %2$d בתור</string>
     <string name="upload_channel_name">העלאות</string>
     <string name="upload_channel_description">שירים שנשלחים לשרת ה-WebDAV שלכם</string>
     <string name="upload_notification_title">מעלה</string>
@@ -26,7 +21,6 @@
     <string name="search">חיפוש</string>
     <string name="clear_search">ניקוי חיפוש</string>
     <string name="library">ספרייה</string>
-    <string name="radio">רדיו</string>
     <string name="home">בית</string>
     <string name="play">הפעלה</string>
     <string name="explore">גלה</string>
@@ -50,25 +44,16 @@
     <string name="add_to_library">הוספה לספרייה</string>
     <string name="remove_from_library">הסרה מהספרייה</string>
     <string name="download_all">הורדת הכול</string>
+    <string name="download_catalog">הורדת כל הדיסקוגרפיה</string>
     <string name="top_songs">השירים המובילים</string>
     <string name="suggested">מומלץ</string>
-    <string name="song_count">%1$d שיר</string>
     <plurals name="song_count_plural">
         <item quantity="one">%1$d שיר</item>
         <item quantity="other">%1$d שירים</item>
     </plurals>
-    <plurals name="artist_count">
-        <item quantity="one">%1$d אמן</item>
-        <item quantity="other">%1$d אמנים</item>
-    </plurals>
-    <plurals name="album_count">
-        <item quantity="one">%1$d אלבום</item>
-        <item quantity="other">%1$d אלבומים</item>
-    </plurals>
     <string name="songs">שירים</string>
     <string name="artists">אמנים</string>
     <string name="albums">אלבומים</string>
-    <string name="no_album_metadata">אף אחת מהרצועות האלה לא מציינת מאיזה אלבום היא.</string>
     <string name="search_empty">חפשו מיליוני שירים ב-YouTube Music.</string>
     <string name="recent_searches">חיפושים אחרונים</string>
     <string name="clear">ניקוי</string>
@@ -77,25 +62,18 @@
     <string name="recent_search_remove">הסרת “%1$s” מהחיפושים האחרונים</string>
     <string name="storage_required_save">נדרשת גישה לאחסון כדי לשמור שירים</string>
     <string name="storage_required_read">נדרש אישור אחסון כדי לקרוא קובצי אודיו מקומיים</string>
-    <string name="sharing_coming_soon">שיתוף יגיע בקרוב</string>
     <string name="already_downloaded">כבר הורד</string>
     <plurals name="downloading_song_count">
         <item quantity="one">מוריד %1$d שיר</item>
         <item quantity="other">מוריד %1$d שירים</item>
     </plurals>
     <string name="source">מקורות</string>
-    <string name="lossless_audio">אודיו Lossless</string>
-    <string name="prefer_lossless">העדפת Lossless</string>
-    <string name="lossless_source_subtitle">FLAC ו-ALAC ישירות מהמקור</string>
     <string name="overridden">נדרס</string>
-    <string name="add_module_source">הוספת מקור מודול</string>
     <string name="remove_source">הסרת מקור זה</string>
     <string name="test">בדיקה</string>
     <string name="testing">בודק…</string>
     <string name="connected">מחובר</string>
     <string name="account_integrations">חשבון &amp; אינטגרציות</string>
-    <string name="youtube_premium_audio">אודיו של YouTube Premium</string>
-    <string name="youtube_premium_audio_subtitle">יש לי Premium: הזרמת Opus באיכות גבוהה יותר של ~256 kbps במקום 160 kbps הרגילים</string>
     <string name="account_scrobbling">חשבון &amp; סקרובלינג</string>
     <string name="rich_presence">נוכחות עשירה</string>
     <string name="scrobbling">סקרובלינג</string>
@@ -107,15 +85,12 @@
     <string name="song_cache_cleared">מטמון השירים נוקה</string>
     <string name="image_cache_cleared">מטמון התמונות נוקה</string>
     <string name="no_equalizer">אין אקולייזר מערכת במכשיר זה</string>
-    <string name="no_dolby_atmos">אין פאנל Dolby Atmos במכשיר זה</string>
-    <string name="dolby_atmos_open_failed">לא ניתן לפתוח את הגדרות Dolby Atmos</string>
     <string name="update_available">עדכון זמין: גרסה %1$s</string>
     <string name="software_update">עדכון תוכנה</string>
-    <string name="update_available_body">aveu %1$s זמין להורדה.</string>
-    <string name="update_signing_key_mismatch">העדכון חתום במפתח אחר של המפרסם ואינו יכול להחליף את ההתקנה הזו.</string>
-    <string name="update_downloading_body">מוריד את aveu %1$s…</string>
-    <string name="update_ready_body">aveu %1$s מוכן להתקנה.</string>
-    <string name="update_failed_body">לא ניתן היה להוריד את aveu %1$s.</string>
+    <string name="update_available_body">daze %1$s זמין להורדה.</string>
+    <string name="update_downloading_body">מוריד את daze %1$s…</string>
+    <string name="update_ready_body">daze %1$s מוכן להתקנה.</string>
+    <string name="update_failed_body">לא ניתן היה להוריד את daze %1$s.</string>
     <string name="download_now">הורדה עכשיו</string>
     <string name="install_now">התקנה עכשיו</string>
     <string name="later">מאוחר יותר</string>
@@ -123,10 +98,7 @@
     <string name="try_again">נסה שוב</string>
     <string name="open_releases_page">פתיחת דף הגרסאות</string>
     <string name="whats_new">מה חדש</string>
-    <string name="log_copied">היומן הועתק · %1$d שורות</string>
     <string name="sign_in_youtube_music">התחברות ל-YouTube Music</string>
-    <string name="sign_in_discord">התחברות ל-Discord</string>
-    <string name="personalized_recommendations">קבל המלצות מותאמות אישית עבורך</string>
     <string name="play_next">נגן הבא</string>
     <string name="queue">תור ההשמעה</string>
     <string name="source_setup_required">הקש כדי לסיים את ההגדרה</string>
@@ -143,7 +115,6 @@
     <string name="widget_previous">הקודם</string>
     <string name="widget_artwork">עטיפת אלבום</string>
     <string name="widget_nothing_played">עדיין לא הושמע דבר</string>
-    <string name="widget_open_aveu">פתיחת aveu</string>
     <string name="widget_preview_title">שם השיר</string>
     <string name="widget_preview_artist">אמן</string>
     <string name="widget_pill_label">מתנגן כעת 4×1</string>
@@ -170,7 +141,7 @@
     <string name="cancel_all">ביטול הכול</string>
     <string name="language">שפה</string>
     <string name="app_language">שפת האפליקציה</string>
-    <string name="app_language_description">בחירת השפה שבה ישתמש aveu.</string>
+    <string name="app_language_description">בחירת השפה שבה ישתמש daze.</string>
     <string name="english">אנגלית</string>
     <string name="spanish">ספרדית</string>
     <string name="french">צרפתית</string>
@@ -181,7 +152,6 @@
     <string name="hindi">הינדי</string>
     <string name="japanese">יפנית</string>
     <string name="russian">רוסית</string>
-    <string name="chinese">סינית (מפושטת)</string>
     <string name="chinese_simplified">סינית (מפושטת)</string>
     <string name="chinese_traditional">סינית (מסורתית)</string>
     <string name="italian">איטלקית</string>
@@ -189,17 +159,16 @@
     <string name="thai">תאית</string>
     <string name="korean">קוריאנית</string>
     <string name="show_all">הצג הכול</string>
-    <string name="grid_view">רשת</string>
-    <string name="list_view">רשימה</string>
     <string name="switch_to_grid_view">מעבר לתצוגת רשת</string>
     <string name="switch_to_list_view">מעבר לתצוגת רשימה</string>
     <string name="audio_quality">איכות אודיו</string>
     <string name="playback">השמעה</string>
     <string name="appearance">מראה</string>
+    <string name="arrange_interface">סידור הממשק</string>
+    <string name="arrange_interface_subtitle">הפעילו כדי להזיז ולסדר מחדש אזורים בממשק.</string>
     <string name="storage">אחסון</string>
-    <string name="your_data">גיבוי ושחזור</string>
+    <string name="your_data">הנתונים שלך</string>
     <string name="miscellaneous">שונות</string>
-    <string name="lossless_hq_audio">אודיו Lossless / HQ</string>
     <string name="on_wifi">ב-Wi-Fi</string>
     <string name="on_mobile_data">בנתונים סלולריים</string>
     <string name="in_use">בשימוש</string>
@@ -207,7 +176,6 @@
     <string name="crossfade">Crossfade</string>
     <string name="crossfade_subtitle">ממזג רצועה אחת לתוך הבאה</string>
     <string name="automix">Automix [BETA]</string>
-    <string name="automix_overview">סקירה כללית של Automix</string>
     <string name="skip_silence">דילוג על שקט</string>
     <string name="skip_silence_subtitle">קיצוץ הפסקות ארוכות משנייה</string>
     <string name="skip_silence_float_subtitle">לא זמין בפלט float של 32 סיביות</string>
@@ -266,10 +234,10 @@
     <string name="beta">בטא</string>
     <string name="refresh_rate">קצב רענון</string>
     <string name="high_performance_before_enabling">לפני ההפעלה</string>
-    <string name="high_performance_battery_warning">תחילה הגדר את השימוש בסוללה של aveu ללא הגבלה. קצבי רענון גבוהים צורכים יותר סוללה, מעבד ומאיץ גרפי, ועשויים לחמם את המכשיר.</string>
+    <string name="high_performance_battery_warning">תחילה הגדר את השימוש בסוללה של daze ללא הגבלה. קצבי רענון גבוהים צורכים יותר סוללה, מעבד ומאיץ גרפי, ועשויים לחמם את המכשיר.</string>
     <string name="open_battery_settings">פתח הגדרות סוללה</string>
     <string name="enable_high_performance_title">להפעיל מצב ביצועים גבוהים?</string>
-    <string name="enable_high_performance_confirmation">הפעל רק אם השימוש בסוללה של aveu מוגדר ללא הגבלה. אנדרואיד עדיין יכולה להגביל את קצב הרענון כשהמכשיר חם או כשהסוללה חלשה.</string>
+    <string name="enable_high_performance_confirmation">הפעל רק אם השימוש בסוללה של daze מוגדר ללא הגבלה. אנדרואיד עדיין יכולה להגביל את קצב הרענון כשהמכשיר חם או כשהסוללה חלשה.</string>
     <string name="enable">הפעל</string>
     <string name="not_yet">עדיין לא</string>
     <string name="activity">פעילות</string>
@@ -304,7 +272,7 @@
     <string name="discord_presence_footer">הכרטיס מתעדכן כאשר הרצועה, המיקום או מצב ההפעלה משתנים. הוא נמחק כאשר ההפעלה נפסקת.</string>
     <string name="discord_show_audio_quality">הצגת איכות השמע</string>
     <string name="discord_show_audio_quality_subtitle">מפרטי Hi-Res, Lossless ו-Dolby בכרטיס הנוכחות</string>
-    <string name="discord_sign_in_footer">הכניסה פותחת את עמוד ההתחברות של דיסקורד. שום דבר אינו מוקלד ב-aveu.</string>
+    <string name="discord_sign_in_footer">הכניסה פותחת את עמוד ההתחברות של דיסקורד. שום דבר אינו מוקלד ב-daze.</string>
     <string name="discord_token">אסימון דיסקורד</string>
     <string name="discord_token_description">הדבק את אסימון החשבון שלך בדיסקורד. הוא נשאר מוצפן על המכשיר הזה ונשלח רק לדיסקורד.</string>
     <string name="discord_token_rejected">דיסקורד דחתה את האסימון הזה.</string>
@@ -339,10 +307,9 @@
     <string name="downloads_finished">הורדות · הסתיימו</string>
     <string name="downloading_progress">מוריד · %1$d%%</string>
     <string name="starting">מתחיל</string>
-    <string name="saved_to_aveu_folder">נשמר ב-Music/aveu</string>
+    <string name="saved_to_daze_folder">נשמר ב-Music/daze</string>
     <string name="nothing_downloading">שום דבר לא יורד</string>
     <string name="nothing_to_explore">אין מה לחקור כרגע</string>
-    <string name="no_youtube_music_results">אין תוצאות מ-YouTube Music</string>
     <string name="library_empty">שום דבר בספרייה שלך עדיין</string>
     <string name="history_sign_in_required">היכנס כדי לראות למה האזנת</string>
     <string name="history_empty">שום דבר לא הושמע עדיין</string>
@@ -360,9 +327,6 @@
     <string name="nothing_matches">שום דבר כאן לא תואם ל-“%1$s”</string>
     <string name="close_search">סגור חיפוש</string>
     <string name="less">פחות</string>
-    <string name="song_count_with_minutes">%1$s, %2$d דקות</string>
-    <string name="song_count_with_duration">%1$s, %2$s</string>
-    <string name="song_count_with_hours_minutes">%1$s, %2$s %3$d דקות</string>
     <string name="integrate_spotify_canvas">הגדר Spotify Canvas</string>
     <string name="lastfm_login">התחברות ל-Last.fm</string>
     <string name="lastfm_login_description">היכנס עם חשבון Last.fm שלך כדי להפעיל scrobbling.</string>
@@ -418,7 +382,6 @@
     <string name="scrobble_tracks_subtitle">רשום הפעלות לציר הזמן של Last.fm שלך</string>
     <string name="scrobbling_footer">תעד את ההאזנות שלך ל-Last.fm ו-ListenBrainz.</string>
     <string name="scrobbling_paused_footer">Last.fm ו-ListenBrainz מושהים בגרסה זו ויחזרו מאוחר יותר. חיבורים קיימים נשארים שמורים.</string>
-    <string name="search_this_folder">חפש בתיקייה זו</string>
     <string name="search_this_list">חפש ברשימה זו</string>
     <string name="second_button">כפתור שני</string>
     <string name="share">שתף</string>
@@ -431,7 +394,7 @@
     <string name="sleep_timer_custom">מותאם אישית</string>
     <string name="start_sleep_timer">הפעל טיימר</string>
     <string name="sources_no_lossless">שום מקור מופעל אינו יכול לספק שמע ללא אובדן נתונים. הוסף מודול מותאם אישית כדי להפעיל קבצים זמינים ללא אובדן נתונים ללא המרה.</string>
-    <string name="sources_order_footer">אם למקור אין רצועה, aveu מנסה את הבא. מקורות מעל YouTube יכולים להחליפו כשהם מוצאים גרסה טובה יותר.</string>
+    <string name="sources_order_footer">אם למקור אין רצועה, daze מנסה את הבא. מקורות מעל YouTube יכולים להחליפו כשהם מוצאים גרסה טובה יותר.</string>
     <string name="sources_order_header">מקורות, נוסו בסדר זה</string>
     <string name="sources_quality_capped">חיבור זה מוגדר מתחת לאיכות גבוהה, ולכן השידורים מומרים כדי להתאים למגבלה. הורדות אינן מושפעות.</string>
     <string name="jiosaavn_mismatch_warning">עלול להתאים גרסה שגויה של שיר. ההפעלה על אחריותכם.</string>
@@ -468,7 +431,6 @@
     <string name="tap_to_sign_in_discord">הקש כדי להיכנס עם דיסקורד</string>
     <string name="token">אסימון</string>
     <string name="turn_off_timer">כבה טיימר</string>
-    <string name="undo_dislike">בטל לא אוהב</string>
     <string name="verb_competing">מתחרה ב-</string>
     <string name="verb_listening">מאזין ל-</string>
     <string name="verb_playing">משחק</string>
@@ -476,7 +438,7 @@
     <string name="biggest_day_note">היום הגדול ביותר שלך היה %1$s עם %2$s של האזנה.</string>
     <string name="close_replay">סגור Replay</string>
     <string name="couldnt_draw_picture">לא ניתן ליצור תמונה</string>
-    <string name="default_replay_holder">מאזין aveu</string>
+    <string name="default_replay_holder">מאזין daze</string>
     <string name="different_albums">אלבומים שונים</string>
     <string name="genres_pending">ז\'אנרים יופיעו ככל שהיסטוריית ההאזנה שלך תגדל</string>
     <string name="hour_am">%1$d AM</string>
@@ -486,13 +448,7 @@
     <string name="lyrics_share_title">שיתוף המילים</string>
     <string name="lyrics_share_description">השורות שבחרת, על כרטיס עם העטיפה.</string>
     <string name="lyrics_share_story">המר לסטורי</string>
-    <string name="lyrics_share_story_revert">המר לכרטיס</string>
-    <string name="lyrics_share_canvas">קנבס</string>
-    <string name="lyrics_share_video">וידאו</string>
-    <string name="lyrics_share_image">תמונה</string>
-    <string name="lyrics_share_saving">שומר…</string>
-    <string name="lyrics_share_gradient">מעבר צבע</string>
-    <string name="lyrics_share_show_logo">הצגת הלוגו של aveu</string>
+    <string name="lyrics_share_story_revert">חזרה לכרטיס</string>
     <string name="listening_shape">דפוס ההאזנה שלך</string>
     <string name="member_since">חבר מאז</string>
     <string name="member_since_value">חבר מאז %1$s</string>
@@ -512,7 +468,7 @@
     <string name="replay_artist_end"> המשיך לחזור.</string>
     <string name="replay_artist_focus">אמן אחד</string>
     <string name="replay_artist_start">כל החודש, </string>
-    <string name="replay_empty_description">האזן קצת יותר ו-aveu יהפוך את ההיסטוריה שלך ל-Replay.</string>
+    <string name="replay_empty_description">האזן קצת יותר ו-daze יהפוך את ההיסטוריה שלך ל-Replay.</string>
     <string name="replay_genre_end"> עיצבו את הצליל שלך.</string>
     <string name="replay_genre_focus">הז\'אנרים שלך</string>
     <string name="replay_genre_start">ביחד, </string>
@@ -523,12 +479,10 @@
     <string name="replay_intro_start">ה-</string>
     <string name="replay_minutes_end"> עם מוזיקה.</string>
     <string name="replay_minutes_start">בילית </string>
-    <string name="replay_minutes_value">%1$s</string>
     <plurals name="replay_minutes_unit">
         <item quantity="one">%1$s דקה</item>
         <item quantity="other">%1$s דקות</item>
     </plurals>
-    <string name="replay_mostly_around">, רובם סביב %1$s.</string>
     <string name="replay_private_counting">נבנה באופן פרטי מההיסטוריה המקומית שלך</string>
     <string name="replay_share_card_description">כרטיס מלוטש עם דגשי ההאזנה העיקריים שלך.</string>
     <string name="replay_share_summary_description">תמונה מלאה עם שירים, אמנים ועוד.</string>
@@ -565,8 +519,7 @@
     <string name="webdav_subtitle">מוזיקה בשרת שלכם</string>
     <string name="webdav_not_configured">חברו שרת בקטע „מקורות”</string>
     <string name="webdav_empty">לא נמצאו קובצי שמע בשרת ה-WebDAV. בדקו את הכתובת בהגדרות.</string>
-    <string name="webdav_description">כוונו את aveu לתיקיית מוזיקה ב-WebDAV — תיקיית המוזיקה שלכם ב-Nextcloud או כל שרת שתומך ב-WebDAV.</string>
-    <string name="webdav_server_url">כתובת השרת</string>
+    <string name="webdav_description">כוונו את daze לתיקיית מוזיקה ב-WebDAV — תיקיית המוזיקה שלכם ב-Nextcloud או כל שרת שתומך ב-WebDAV.</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">ניתוק</string>
     <string name="webdav_test_failed">אין גישה: %1$s</string>
@@ -582,7 +535,7 @@
     <string name="smb_subtitle">מוזיקה בתיקייה משותפת</string>
     <string name="smb_not_configured">חברו תיקייה משותפת בקטע „מקורות”</string>
     <string name="smb_empty">לא נמצאו קובצי שמע בתיקיית ה-SMB. בדקו את השרת בקטע „מקורות”.</string>
-    <string name="smb_description">כוונו את aveu לתיקיית מוזיקה משותפת — NAS או שיתוף Windows דרך SMB.</string>
+    <string name="smb_description">כוונו את daze לתיקיית מוזיקה משותפת — NAS או שיתוף Windows דרך SMB.</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">שם השיתוף, למשל Music</string>
     <string name="smb_folder_hint">תיקייה (אופציונלי)</string>
@@ -600,18 +553,8 @@
     <string name="delete_playlist_confirmation">למחוק את “%1$s”? הקש שוב לאישור.</string>
     <string name="delete_download_confirmation">להסיר את “%1$s” מהמכשיר? הקש שוב לאישור.</string>
     <string name="running">פועל</string>
-    <string name="version_alignment_status">%1$s · %2$s</string>
-    <string name="version_cut_not_fetched">לא הובא</string>
-    <string name="version_cut_fetching">מביא</string>
-    <string name="version_cut_measuring">מנתח</string>
-    <string name="version_cut_aligned">מיושר</string>
     <string name="automix_enabled_subtitle">מתזמן ומשלב כל מעבר מהרצועות עצמן. כבה זאת אם הטלפון מתחמם או ההפעלה מגמגמת.</string>
     <string name="automix_disabled_subtitle">מתזמן ומשלב מעברים באופן אוטומטי, ללא מחוון. הביצועים עשויים להשתנות במכשירים איטיים.</string>
-    <string name="automix_model">מודל Automix</string>
-    <string name="automix_model_delete_title">למחוק את מודל Automix?</string>
-    <string name="automix_model_delete_warning">פעולה זו תפנה %1$d MB ותכבה את Automix. הפעלה מחדש של Automix תוריד את המודל שוב.</string>
-    <string name="advanced_automix">Automix מתקדם</string>
-    <string name="advanced_automix_subtitle">מערבב כמו די-ג׳יי: שומר על הקצב מסונכרן, מבצע כל מעבר על הפעמה וחותך בין שירים שלא מתמזגים. ללא עיבוד נוסף.</string>
     <string name="no_lyrics_sources_enabled">אין. מילים לא יורדו.</string>
     <string name="song_cache_large_subtitle">שומר עד %1$s של שמע שהורד בכונן. זה יכול לתפוס נתח משמעותי מהמקום הפנוי שלך.</string>
     <string name="song_cache_limit_subtitle">שומר שמע שהורד בכונן לחיפוש מיידי ולהשמעות חוזרות</string>
@@ -630,7 +573,7 @@
     <string name="no_listening_history">אין היסטוריית האזנה</string>
     <string name="no_local_albums">שום דבר כאן לא שייך עדיין לאלבום או רשימת השמעה. הורד אלבום מלא או רשימת השמעה והם יופיעו כאן.</string>
     <string name="play_your_replay">הפעל את ה-Replay שלך</string>
-    <string name="counted_on_device_with_aveu">נספר במכשיר זה עם aveu</string>
+    <string name="counted_on_device_with_daze">נספר במכשיר זה עם daze</string>
     <string name="this_month">החודש</string>
     <string name="this_year">השנה</string>
     <string name="all_time">כל הזמן</string>
@@ -654,10 +597,6 @@
         <item quantity="one">כל השיר ה-%1$d ירד</item>
         <item quantity="other">כל %1$d השירים ירדו</item>
     </plurals>
-    <plurals name="hour_count">
-        <item quantity="one">שעה %1$d</item>
-        <item quantity="other">%1$d שעות</item>
-    </plurals>
     <plurals name="songs_will_play_next">
         <item quantity="one">שיר %1$d יתנגן בהמשך</item>
         <item quantity="other">%1$d שירים יתנגנו בהמשך</item>
@@ -665,10 +604,6 @@
     <plurals name="songs_added_to_queue">
         <item quantity="one">שיר %1$d נוסף לתור</item>
         <item quantity="other">%1$d שירים נוספו לתור</item>
-    </plurals>
-    <plurals name="queue_removed_count">
-        <item quantity="one">%1$d שיר הוסר</item>
-        <item quantity="other">%1$d שירים הוסרו</item>
     </plurals>
     <plurals name="log_copied_line_count">
         <item quantity="one">יומן הועתק · שורה %1$d</item>
@@ -712,11 +647,7 @@
     <string name="listen_together_using_default">נעשה שימוש בשרת המובנה</string>
     <string name="listen_together_remove_server">הסרת השרת</string>
     <string name="listen_together_switched_to_default">עברתם לשרת ברירת המחדל</string>
-    <string name="listen_together_custom_server_saved">השרת המותאם אישית נשמר</string>
     <string name="listen_together_create">יצירת מסיבה</string>
-    <string name="listen_together_create_subtitle">קבלו קוד לשיתוף עם חברים</string>
-    <string name="listen_together_create_footer">תקבלו קוד של שישה תווים. כל מי שיש לו אותו יכול להצטרף, עד %1$d מכשירים כולל שלכם.</string>
-    <string name="listen_together_profile">פרופיל המסיבה שלכם</string>
     <string name="listen_together_nickname_hint">כינוי למסיבה הזו</string>
     <string name="listen_together_party_size">גודל המסיבה</string>
     <string name="listen_together_party_size_subtitle">בחרו 2–10 מאזינים</string>
@@ -724,25 +655,13 @@
     <string name="listen_together_remove">הסרה</string>
     <string name="listen_together_activity">פעילות אחרונה</string>
     <string name="listen_together_activity_footer">הסשן הזה בלבד · החדש ביותר קודם · עד 100 פעולות</string>
-    <string name="listen_together_activity_played">התחיל/ה השמעה</string>
-    <string name="listen_together_activity_paused">השהה/תה השמעה</string>
-    <string name="listen_together_activity_seeked">דילג/ה בתוך הרצועה</string>
-    <string name="listen_together_activity_skipped">דילג/ה קדימה</string>
-    <string name="listen_together_activity_went_back">חזר/ה אחורה</string>
-    <string name="listen_together_activity_added">הוסיף/ה לתור</string>
-    <string name="listen_together_activity_removed_track">הסיר/ה רצועה מהתור</string>
-    <string name="listen_together_activity_cleared">ניקה/תה את הרצועות הבאות</string>
-    <string name="listen_together_activity_reordered">סידר/ה מחדש את התור</string>
-    <string name="listen_together_activity_removed_member">הסיר/ה מאזין</string>
-    <string name="listen_together_activity_changed_size">שינה/תה את גודל המסיבה</string>
-    <string name="listen_together_activity_updated">עדכן/ה את המסיבה</string>
     <string name="listen_together_join">הצטרפות למסיבה</string>
     <string name="listen_together_join_action">הצטרפות</string>
     <string name="listen_together_code_hint">שש אותיות או ספרות</string>
     <string name="listen_together_code">קוד המסיבה</string>
     <string name="listen_together_code_footer">הקריאו אותו או שלחו אותו. האותיות O ו-I אינן בשימוש, ולכן O היא תמיד אפס.</string>
     <string name="copy_code">העתקת הקוד</string>
-    <string name="listen_together_share_text">תאזינו איתי ב-aveu — קוד מסיבה %1$s</string>
+    <string name="listen_together_share_text">תאזינו איתי ב-daze — קוד מסיבה %1$s</string>
     <string name="listen_together_now_playing">מתנגן כעת</string>
     <string name="listen_together_nothing_playing">עוד לא מתנגן כלום</string>
     <string name="listen_together_listening">מאזינים · %1$d מתוך %2$d</string>
@@ -766,7 +685,6 @@
     <string name="listen_together_share_link">שיתוף קישור</string>
     <string name="listen_together_scan_qr">סריקת קוד QR</string>
     <string name="listen_together_scan_qr_subtitle">חברים יכולים לסרוק את זה כדי להצטרף.</string>
-    <string name="listen_together_invite">הזמנה</string>
     <string name="listen_together_host_only">רק אני שולט/ת במוזיקה</string>
     <string name="listen_together_host_only_subtitle">כל השאר מאזינים יחד ויכולים להשהות במכשיר שלהם</string>
     <string name="listen_together_host_only_notice">רק המארח/ת יכול/ה לשלוט במוזיקה</string>
@@ -779,9 +697,7 @@
     <string name="listen_together_custom_server_dialog_message">המסיבה הזו מתארחת בשרת חיצוני:\n\n%1$s\n\nלהחליף את שרת המסיבות ולהצטרף למסיבה %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">החלפה והצטרפות</string>
     <string name="listen_together_official_server_dialog_title">לעבור לשרת הרשמי?</string>
-    <string name="listen_together_official_server_dialog_message">המסיבה הזו מתארחת בשרת הרשמי של aveu.\n\nלחזור לשרת הרשמי ולהצטרף למסיבה %1$s?</string>
-    <string name="listen_together_switch_failed_stayed_in_party">לא ניתן להצטרף למסיבה: %1$s. נשארתם במסיבה %2$s.</string>
-    <string name="listen_together_switch_failed">לא ניתן להצטרף למסיבה: %1$s.</string>
+    <string name="listen_together_official_server_dialog_message">המסיבה הזו מתארחת בשרת הרשמי של daze.\n\nלחזור לשרת הרשמי ולהצטרף למסיבה %1$s?</string>
     <string name="listen_together_ping">%1$d ms</string>
     <string name="listen_together_server_offline_dash">—</string>
     <string name="listen_together_invalid_server_url">כתובת שרת לא תקינה. הזינו כתובת תקינה (למשל https://your-server.com)</string>
@@ -795,13 +711,11 @@
     <string name="listen_together_custom_server_unreachable_fallback">אין גישה לשרת המותאם אישית. נעשה שימוש בשרת הגיבוי המוגדר כברירת מחדל.</string>
     <string name="listen_together_status_custom_online">מחובר לשרת המותאם אישית · %1$d מ״ש</string>
     <string name="listen_together_status_custom_fallback">אין גישה לשרת המותאם אישית · שימוש בגיבוי ברירת המחדל (%1$d מ״ש)</string>
-    <string name="listen_together_status_backup_online">השרת הראשי אינו זמין · שרת הגיבוי של Render פעיל (%1$d מ״ש)</string>
     <string name="listen_together_status_all_offline">גם השרת המותאם אישית וגם שרת ברירת המחדל לא מחוברים</string>
     <string name="listen_together_top_bar_fallback">גיבוי · %1$s</string>
 
     <string name="vietnamese">וייטנאמית</string>
 
-    <string name="miscellaneous_footer">כשמופעל, סגירת האפליקציה ממסך האפליקציות האחרונות תעצור גם את השמעת המוזיקה.</string>
 
 
     <plurals name="track_count_plural">
@@ -817,7 +731,7 @@
 
     <string name="add_addon">הוסף תוסף</string>
 
-    <string name="add_addon_detail">חבר את aveu לשרת תוספים</string>
+    <string name="add_addon_detail">חבר את daze לשרת תוספים</string>
 
     <string name="addon_url_description">הדבק את כתובת ה-URL של התוסף — תיקיית שורש או manifest.json.</string>
 
@@ -853,22 +767,16 @@
 
     <string name="card_views_format">%1$s צפיות</string>
 
-    <string name="channel_session_unavailable">אין עדיין סשן כאן — פתח תחילה את YouTube Music</string>
 
-    <string name="channel_switch_instructions">החלף באמצעות האווטאר, ואז לחץ על \'השתמש בערוץ זה\'</string>
 
-    <string name="choose_a_channel">בחר ערוץ</string>
 
     <string name="choose_profile">בחר פרופיל</string>
 
     <string name="convert_to_audio">המר לאודיו</string>
     <string name="convert_to_video">המרה לווידאו</string>
 
-    <string name="converting_to_audio">ממיר לאודיו…</string>
 
-    <string name="current_account">חשבון נוכחי</string>
 
-    <string name="current_profile">פרופיל נוכחי</string>
 
     <string name="default_youtube_profile">פרופיל ברירת מחדל של YouTube Music</string>
 
@@ -881,8 +789,6 @@
     <string name="export_compatible_downloads">ייצא הורדות תואמות</string>
     <string name="sync_downloaded_playlists">שמירה על רשימות השמעה מעודכנות</string>
     <string name="sync_downloaded_playlists_subtitle">בדיקה פעמיים ביום והורדה של שירים חדשים ברשימות ההשמעה שהורדת</string>
-    <string name="download_liked_songs">הורדת שירים שאהבת</string>
-    <string name="download_liked_songs_subtitle">מוריד את המוזיקה שאהבת וכל שיר שתאהב מעכשיו</string>
     <string name="playlist_sync_ask_title">שירים חדשים ב-%1$s: %2$d</string>
     <string name="playlist_sync_ask_text">יש להקיש כדי להוריד</string>
     <string name="playlist_sync_done_title">נוספו אל %1$s: %2$d</string>
@@ -890,12 +796,12 @@
 
     <string name="player_theme">ערכת נושא לנגן</string>
     <string name="player_theme_default">ברירת מחדל</string>
-    <string name="player_theme_legacy">רשת צבע זורמת</string>
+    <string name="player_theme_legacy">זורם</string>
     <string name="player_theme_simple">פשוט</string>
     <string name="player_theme_default_subtitle">צבעי העטיפה ממשיכים מתחתיה</string>
     <string name="player_theme_simple_subtitle">העטיפה מטושטשת מאחורי הנגן כולו</string>
 
-    <string name="player_theme_legacy_subtitle">צורות צבע שנעות באיטיות מאחורי הנגן.</string>
+    <string name="player_theme_legacy_subtitle">כתמי צבע נעים מאחורי הנגן</string>
 
     <string name="liquid_glass">זכוכית נוזלית</string>
 
@@ -905,9 +811,7 @@
 
     <string name="listen_as">האזן כ-</string>
 
-    <string name="lyrics_debug_logs">יומני ניפוי שגיאות של מילים</string>
 
-    <string name="lyrics_debug_logs_subtitle">הצג שאילתות API בזמן אמת בלוח המילים</string>
 
     <string name="manage_accounts">נהל חשבונות</string>
 
@@ -922,14 +826,9 @@
     <string name="loudness_normalization">נרמול עוצמה</string>
     <string name="loudness_normalization_subtitle">מביא כל רצועה לאותה עוצמה נשמעת</string>
     <string name="loudness_off_on_speaker">השבתה ברמקול הטלפון</string>
-    <string name="loudness_target">עוצמת יעד</string>
-    <string name="loudness_target_subtitle">שקט יותר מתאים לאוזניות; חזק יותר לרכב או לרמקול הטלפון</string>
-    <string name="loudness_target_value">%1$s LUFS</string>
-    <string name="pipeline_loudness">עוצמה</string>
     <string name="pipeline_loudness_gain">הגבר</string>
     <string name="pipeline_loudness_measured">נמדד</string>
     <string name="pipeline_bit_exact">זהה ברמת הביט</string>
-    <string name="loudness_measuring">מודד…</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
 
@@ -949,7 +848,6 @@
 
     <string name="selected_account">חשבון נבחר</string>
 
-    <string name="shelf_100_on_repeat">בלופ חוזר</string>
 
     <string name="shelf_artists_on_the_rise">אמנים בצמיחה</string>
 
@@ -957,17 +855,13 @@
 
     <string name="shelf_charts">מצעדים</string>
 
-    <string name="shelf_commute">בדרכים</string>
 
     <string name="shelf_concerts">הופעות</string>
 
-    <string name="shelf_energy_boosters">זריקת אנרגיה</string>
 
     <string name="shelf_featured_playlists_for_you">פלייליסטים מומלצים עבורך</string>
 
-    <string name="shelf_feel_good">מצב רוח טוב</string>
 
-    <string name="shelf_focus">ריכוז</string>
 
     <string name="shelf_for_you">עבורך</string>
 
@@ -983,11 +877,9 @@
 
     <string name="shelf_mixed_for_you">מיקסים עבורך</string>
 
-    <string name="shelf_new_albums_singles">אלבומים וסינגלים חדשים</string>
 
     <string name="shelf_new_releases">יציאות חדשות</string>
 
-    <string name="shelf_party">מסיבה</string>
 
     <string name="shelf_quick_picks">בחירות מהירות</string>
 
@@ -995,11 +887,8 @@
 
     <string name="shelf_recommended_music_videos">קליפים מומלצים</string>
 
-    <string name="shelf_relax">רוגע</string>
 
-    <string name="shelf_romance">רומנטיקה</string>
 
-    <string name="shelf_sad">עצוב</string>
 
     <string name="shelf_shorts">Shorts</string>
 
@@ -1007,7 +896,6 @@
 
     <string name="shelf_single">סינגל</string>
 
-    <string name="shelf_sleep">שינה</string>
 
     <string name="shelf_song_item">שיר</string>
 
@@ -1019,7 +907,6 @@
 
     <string name="shelf_trending_community_playlists">פלייליסטים קהילתיים פופולריים</string>
 
-    <string name="shelf_workout">אימון</string>
 
     <string name="shelf_youtube_charts">מצעדי YouTube</string>
 
@@ -1028,7 +915,6 @@
     <string name="sort_date_added_toggle">תאריך הוספה</string>
 
     <string name="sort_default">סדר ברירת מחדל</string>
-    <string name="sort_track_number">מספר רצועה</string>
 
     <string name="sort_library">מיין</string>
 
@@ -1038,9 +924,9 @@
 
     <string name="source_skipped_by_quality">לא בשימוש ב-%1$s · איכות הוגדרה ל-%2$s</string>
 
-    <string name="source_unrecognised">aveu לא זיהה את הקישור הזה</string>
+    <string name="source_unrecognised">daze לא זיהה את הקישור הזה</string>
 
-    <string name="start_radio">הפעל רדיו</string>
+    <string name="start_radio">YouTube Radio</string>
 
     <string name="subscribe">הירשם כמנוי</string>
 
@@ -1054,7 +940,6 @@
 
     <string name="upgrade_quality">שדרג איכות</string>
 
-    <string name="use_this_channel">השתמש בערוץ זה</string>
 
     <string name="use_this_profile">השתמש בפרופיל זה</string>
 
@@ -1073,7 +958,7 @@
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 
-    <string name="auto_login_subtitle">Open aveu on your phone to sign in</string>
+    <string name="auto_login_subtitle">Open daze on your phone to sign in</string>
 
     <string name="auto_empty_recents_title">No recent songs</string>
 
@@ -1117,7 +1002,7 @@
     <string name="smart_version_alignment">יישור אודיו חכם</string>
     <string name="smart_version_alignment_subtitle">ניתוח צורות הגל כדי למצוא בדיוק את רגע ההשמעה התואם</string>
 
-    <string name="equalizer_footer">Shapes the sound inside aveu, before it reaches the system.</string>
+    <string name="equalizer_footer">Shapes the sound inside daze, before it reaches the system.</string>
 
     <string name="equalizer_dynamic">Dynamic</string>
 
@@ -1160,7 +1045,7 @@
 
     <string name="system_equalizer_subtitle">Your device\'s own panel</string>
 
-    <string name="system_equalizer_footer">Runs after aveu\'s, on the whole audio session. Using both applies both.</string>
+    <string name="system_equalizer_footer">Runs after daze\'s, on the whole audio session. Using both applies both.</string>
 
     <string name="eq_preset_flat">Flat</string>
 
@@ -1285,6 +1170,12 @@
     </plurals>
     <string name="party_queue_full">התור מלא (עד %d שירים במסיבה)</string>
 
+    <string name="paxsenix_api_key">PaxSenix API key</string>
+
+    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
+
+    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
+
 
 
 
@@ -1296,6 +1187,8 @@
 
 
     <string name="source_needs_lossless_output">דורש פלט ללא אובדן · השתמשו במכשיר שתומך באודיו ללא אובדן</string>
+    <string name="source_needs_update">התוסף הזה אינו מעודכן. הוא עדיין עובד, אבל בקשו מהמפתח לעדכן אותו לפי מסמכי התוספים העדכניים של daze.</string>
+    <string name="source_outdated">תוסף לא מעודכן</string>
     <string name="source_needs_lossless_bt_codec">דורש פלט ללא אובדן · ה‑Bluetooth משתמש ב‑%1$s; השתמשו במכשיר שתומך באודיו ללא אובדן</string>
     <string name="source_needs_lossless_bt_unknown">דורש פלט ללא אובדן · לא ניתן לדעת באיזה קודק Bluetooth נעשה שימוש</string>
     <string name="source_downloads_on">הורדות מותרות</string>
@@ -1326,7 +1219,6 @@
     <string name="spotify">Spotify</string>
     <string name="spotify_connect_subtitle">התחברו כדי לטעון את הפלייליסטים שלכם. ההשמעה משתמשת ב-YouTube Music.</string>
     <string name="spotify_disconnect">התנתקות</string>
-    <string name="spotify_empty_playlists">אין פלייליסטים בחשבון זה</string>
     <string name="spotify_empty_tracks">לפלייליסט זה אין שירים</string>
     <string name="spotify_import_button">ייבוא</string>
     <string name="spotify_import_description">הדביקו קישור לפלייליסט ציבורי. השירים יותאמו ב-YouTube Music.</string>
@@ -1345,7 +1237,6 @@
     <string name="spotify_library_subtitle">הפלייליסטים שלכם ב-Spotify</string>
     <string name="spotify_sign_in">התחברות עם Spotify</string>
     <string name="spotify_use_spdc_token">שימוש באסימון sp_dc</string>
-    <string name="spotify_track_unavailable">לא נמצא שיר כזה ב-YouTube Music</string>
     <string name="artist_signatures">חתימות של אמנים</string>
     <string name="artist_signatures_subtitle">מציג חתימה בכתב יד כאשר ל-Apple Music אין לוגו כותרת</string>
     <string name="artist_signatures_url">כתובת API של חתימות</string>
@@ -1355,6 +1246,7 @@
     <string name="search_source_addons">תוספים</string>
     <string name="search_addons_none">אין תוספים מופעלים. אפשר להוסיף אחד בהגדרות ← מקורות.</string>
     <string name="app_icon">סמל האפליקציה</string>
+    <string name="app_icon_default">ברירת מחדל</string>
     <string name="show_queue_history">הצגת היסטוריית התור</string>
     <string name="show_queue_history_subtitle">מציג עד 25 שירים שהושמעו מעל \"מתנגן עכשיו\" בתור</string>
     <string name="not_enough_this_week">השמיעו עוד כמה שירים השבוע כדי לפתוח את ה-Replay שלכם.</string>
@@ -1366,7 +1258,7 @@
     <string name="replay_period_monthly">חודשי</string>
     <string name="replay_period_yearly">שנתי</string>
     <string name="replay_period_lifetime">כל הזמן</string>
-    <string name="onboarding_title">מיליוני שירים, בסטרימינג ב-aveu</string>
+    <string name="onboarding_title">להאזין בלי גבולות</string>
     <string name="onboarding_name_prompt">איך לקרוא לך?</string>
     <string name="onboarding_name_hint">השם שלך</string>
     <string name="onboarding_name_footer">חברים רואים את זה כשמאזינים יחד. אפשר לשנות זאת מאוחר יותר בהגדרות.</string>
@@ -1375,6 +1267,8 @@
     <string name="onboarding_connect_body">הביאו איתכם את הספרייה, הפלייליסטים והמיקסים, והתחילו מסיבת האזנה משותפת עם חברים.</string>
     <string name="onboarding_sign_in_google">התחברות עם Google</string>
     <string name="onboarding_skip_sign_in">דילוג על ההתחברות</string>
+    <string name="onboarding_connect_spotify">המשך עם Spotify</string>
+    <string name="onboarding_connect_discord">המשך עם Discord</string>
     <string name="onboarding_back">חזרה</string>
     <string name="signed_by">נחתם על ידי %1$s</string>
     <string name="song_info">מידע על השיר</string>
@@ -1412,14 +1306,14 @@
     <string name="show_listen_together_button_subtitle">כשהאפשרות כבויה, הנגן מציג רק את כפתור פלט השמע בין המילים לתור ההשמעה</string>
     <string name="font">גופן</string>
     <string name="font_default">ברירת מחדל</string>
-    <string name="font_legacy">מקורי</string>
-    <string name="font_default_subtitle">aveu Display · משקלי Apple Music</string>
-    <string name="font_legacy_subtitle">aveu Display · המשקלים העבים המקוריים</string>
-    <string name="font_footer">aveu Display עם אותיות עבות וצפופות יותר.</string>
+    <string name="font_legacy">קלאסי</string>
+    <string name="font_default_subtitle">SF Pro Display · משקלי Apple Music</string>
+    <string name="font_legacy_subtitle">SF Pro Display · המשקלים העבים המקוריים</string>
+    <string name="font_footer">האפשרות קלאסי מחזירה את הגופן העבה והצפוף יותר שהאפליקציה השתמשה בו לפני שהותאמה ל-Apple Music.</string>
     <string name="bit_perfect_output">פלט Bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">פלט Bit-perfect מוכן, ולכן ההגדרות המעומעמות אינן פעילות ולא מתבקשות גרסאות Dolby Atmos. הן יפעלו שוב כשה-DAC ינותק או כשהמצב ייכבה.</string>
-    <string name="bit_perfect_sheet_warning">שולח את הרצועה ל-DAC ללא שינוי. האקולייזר, נרמול העוצמה, ה-Crossfade, ה-Automix, מהירות ההשמעה ועוצמת הקול של aveu אינם פעילים.</string>
-    <string name="bit_perfect_mode_off_subtitle">השמע עובר דרך המיקסר של Android והאפקטים של aveu.</string>
+    <string name="bit_perfect_sheet_warning">שולח את הרצועה ל-DAC ללא שינוי. האקולייזר, נרמול העוצמה, ה-Crossfade, ה-Automix, מהירות ההשמעה ועוצמת הקול של daze אינם פעילים.</string>
+    <string name="bit_perfect_mode_off_subtitle">השמע עובר דרך המיקסר של Android והאפקטים של daze.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_subtitle">Android 14 פותח את ה-DAC בקצב ובעומק הסיביות של כל רצועה, ללא מיקס וללא דגימה מחדש.</string>
     <string name="bit_perfect_requires_android_14">נדרש Android 14 ומעלה</string>
@@ -1427,13 +1321,13 @@
     <string name="bit_perfect_mode_dap_exclusive_subtitle">לנגני מוזיקה עם DAC משלהם. פותח את יציאת האוזניות או הקו באופן בלעדי בקצב של כל רצועה. לא כל מכשיר מאפשר מצב בלעדי.</string>
     <string name="bit_perfect_requires_android_8_1">נדרש Android 8.1 ומעלה</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (מנהל התקן ישיר)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">aveu מפעיל את ה-DAC בעצמו, בכל גרסת Android, וקובע את עוצמת הקול ב-DAC. מבקש הרשאת USB. עשוי להישמע חזק בהרבה מהפלט הרגיל.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">daze מפעיל את ה-DAC בעצמו, בכל גרסת Android, וקובע את עוצמת הקול ב-DAC. מבקש הרשאת USB. עשוי להישמע חזק בהרבה מהפלט הרגיל.</string>
     <string name="dac_volume">עוצמת קול של ה-DAC</string>
     <string name="dac_volume_subtitle">נקבעת ב-DAC עצמו; המוזיקה אינה משתנה</string>
     <string name="usb_allow_fixed_volume">אפשר רכיבי DAC ללא בקרת עוצמה</string>
     <string name="usb_allow_fixed_volume_subtitle">אחרת, DAC כזה ינגן דרך הפלט הרגיל</string>
     <string name="usb_allow_fixed_volume_confirm_title">לנגן בעוצמה מלאה?</string>
-    <string name="usb_allow_fixed_volume_confirm_message">aveu לא יכול לקבוע את עוצמת הקול של DAC מסוג זה, ולכן הוא מנגן בעוצמה מלאה ורק הכפתור שלו עצמו, אם יש כזה, שולט בעוצמה. הצליל עלול להיות חזק באופן מסוכן עם אוזניות רגישות.</string>
+    <string name="usb_allow_fixed_volume_confirm_message">daze לא יכול לקבוע את עוצמת הקול של DAC מסוג זה, ולכן הוא מנגן בעוצמה מלאה ורק הכפתור שלו עצמו, אם יש כזה, שולט בעוצמה. הצליל עלול להיות חזק באופן מסוכן עם אוזניות רגישות.</string>
     <string name="convert_for_limited_dac">המרה לרכיבי DAC מוגבלים</string>
     <string name="convert_for_limited_dac_subtitle">ממיר רצועות שמעל למגבלת ה-DAC שלך לפורמט הגבוה ביותר שלו. ייתכן שהרצועות יתחילו לאט יותר, והן לא יהיו Bit-perfect ביחס למקור.</string>
     <string name="bit_perfect_confirm_title">להפעיל פלט Bit-perfect?</string>
@@ -1443,183 +1337,74 @@
     <string name="bit_perfect_status_inexact">%1$s · לא מדויק: המקור הזה אינו PCM ללא אובדן</string>
     <string name="bit_perfect_status_waiting">ממתין לרצועת Lossless ביציאה נתמכת</string>
     <string name="bit_perfect_status_unavailable">לא זמין עבור רצועה זו (%1$s)</string>
-    <string name="find_a_playlist">חיפוש פלייליסט</string>
-    <string name="no_playlists_match">אין פלייליסטים שתואמים ל־“%1$s”</string>
-    <string name="hide_lyrics_preview">הסתרת מילות השיר</string>
-    <string name="hide_lyrics_preview_subtitle">מסתיר את שורת מילות השיר בנגן</string>
-    <string name="show_total_duration">הצגת משך כולל</string>
-    <string name="show_total_duration_subtitle">מציג את האורך המלא של השיר במקום הזמן שנותר</string>
-    <string name="sleep_timer_fade_out">עמעום לפני השהיה</string>
-    <string name="sleep_timer_fade_out_subtitle">מנמיך את עוצמת הקול בהדרגה ב־30 השניות האחרונות</string>
-    <string name="disable_spotify_canvas">השבתת Spotify Canvas</string>
-    <string name="disable_spotify_canvas_subtitle">לעולם לא להשתמש ב־Spotify Canvas. עטיפות מונפשות יגיעו מהמקורות האחרים</string>
-    <string name="queue_removed_song">הוסר %1$s</string>
-    <string name="queue_undo_action">ביטול</string>
-    <string name="queue_cleared">התור נוקה</string>
-    <string name="queue_selected_count">%1$d נבחרו</string>
-    <string name="queue_playlist_added">נוספו %1$d מתוך %2$d שירים</string>
-    <string name="queue_playlist_partial">%1$s (%2$d לא תואמים, %3$d כבר קיימים, %4$d נכשלו)</string>
-    <!-- Google Drive backup (DriveBackupScreen) -->
-    <string name="drive_backup_title">גיבוי ל-Google Drive</string>
-    <string name="drive_backup_unavailable">גיבוי ל-Google Drive דורש את שירותי Google Play, שאינם קיימים במכשיר זה.</string>
-    <string name="drive_backup_never">אף פעם</string>
-    <string name="drive_restore_failed">השחזור נכשל: %1$s</string>
-    <string name="drive_account_header">חשבון Google</string>
-    <string name="drive_connect_failed">לא ניתן להתחבר: %1$s</string>
-    <string name="drive_connect">חיבור Google Drive</string>
-    <string name="drive_connect_subtitle">בחירת חשבון בטלפון זה לגיבוי</string>
-    <string name="drive_sign_in_again_subtitle">הגישה ל-Google Drive הוסרה. יש להתחבר מחדש כדי להמשיך לגבות.</string>
-    <string name="drive_sign_in_again">התחברות</string>
-    <string name="drive_restore_header">שחזור</string>
-    <string name="drive_backup_footer">הגיבויים נשמרים בתיקיית אפליקציה מוסתרת ב-Google Drive שלך ונספרים בנפח האחסון. סיסמאות והתחברויות אינן נכללות לעולם. למחיקה, יש לפתוח Drive → הגדרות → ניהול אפליקציות.</string>
-    <string name="drive_restore_connect_first">יש לחבר קודם חשבון Google</string>
-    <string name="drive_restore_action">שחזור</string>
-    <string name="drive_disconnect_confirm_title">לנתק את Google Drive?</string>
-    <string name="drive_backup_restoring">משחזר…</string>
-    <string name="drive_frequency_daily">יומי</string>
-    <string name="drive_frequency_weekly">שבועי</string>
-    <string name="drive_frequency_monthly">חודשי</string>
-    <!-- Google Drive sync across devices (DriveBackupScreen, DriveDevicesScreen) -->
-    <string name="drive_auto_sync_header">סנכרון אוטומטי</string>
-    <string name="drive_auto_sync_footer">הטלפון הזה מעלה את היסטוריית ההאזנה שלו ומוריד את זו של המכשירים האחרים שלך ברקע כשהסוללה אינה חלשה. סנכרון ידני נספר בלוח הזמנים.</string>
-    <string name="drive_choose_device">בחירת המכשיר של הטלפון הזה</string>
-    <string name="drive_choose_device_subtitle">גיבוי כמכשיר חדש, או שחזור כמכשיר שכבר נמצא ב-Drive</string>
-    <string name="drive_device_not_set">בחירת מכשיר</string>
-    <string name="drive_device_synced">סונכרן ב-%1$s</string>
-    <string name="drive_devices_checking">מחפש מכשירים…</string>
-    <string name="drive_devices_failed">לא ניתן לטעון מכשירים: %1$s</string>
-    <string name="drive_devices_footer">ההאזנה מכל המכשירים מצטברת ב-Replay. יש להקיש על מכשיר כדי למחוק את הגיבוי שלו.</string>
-    <string name="drive_devices_header">מכשירים</string>
-    <string name="drive_devices_none">אין עדיין מכשירים בחשבון זה</string>
-    <string name="drive_devices_none_other">אין עדיין מכשירים אחרים בחשבון זה</string>
-    <string name="drive_devices_title">גיבוי או שחזור בתור</string>
-    <string name="drive_forked_notice">טלפון אחר שוחזר בתור המכשיר הזה, ולכן הטלפון הזה מסתנכרן עכשיו בתור %1$s.</string>
-    <string name="drive_new_device">גיבוי כמכשיר חדש</string>
-    <string name="drive_new_device_footer">ההאזנה בטלפון הזה נשמרת כמכשיר נפרד. ההאזנה מהמכשירים האחרים שלך מתווספת לצידה ב-Replay.</string>
-    <string name="drive_remove_confirm_title">למחוק את הגיבוי של %1$s?</string>
-    <string name="drive_remove_confirm_body">הגיבוי שלו יימחק מ-Google Drive וההאזנה שלו תוסר מ-Replay בכל המכשירים שלך. לא ניתן לבטל פעולה זו.</string>
-    <string name="drive_delete_mine_body">הגיבוי של הטלפון הזה יימחק מ-Google Drive והסנכרון האוטומטי יכובה. Replay בטלפון הזה שומר הכול, ו\"סנכרון עכשיו\" מתחיל גיבוי חדש.</string>
-    <string name="drive_rename">שינוי שם</string>
-    <string name="drive_rename_title">שינוי שם הטלפון הזה</string>
-    <string name="drive_rename_message">המכשירים האחרים שלך יציגו את הטלפון הזה בשם זה.</string>
-    <string name="drive_restore_as_done">מסתנכרן עכשיו בתור %1$s · %2$s</string>
-    <string name="drive_restore_as_footer">הטלפון הזה הופך למכשיר שנבחר: היסטוריית ההאזנה וההגדרות שלו מחליפות את אלו של הטלפון הזה.</string>
-    <string name="drive_restore_as_header">שחזור בתור</string>
-    <string name="drive_restore_as_subtitle">בחירת מכשיר מה-Drive שלך כדי להמשיך בתורו</string>
-    <string name="drive_restore_as_title">שחזור בתור מכשיר אחר</string>
-    <string name="drive_sync_done">סונכרן כרגע</string>
-    <string name="drive_sync_downloading">מוריד מ-%1$s · %2$d מתוך %3$d</string>
-    <string name="drive_sync_failed">הסנכרון נכשל: %1$s</string>
-    <string name="drive_sync_last">סנכרון אחרון</string>
-    <string name="drive_sync_now">סנכרון עכשיו</string>
-    <string name="drive_sync_preparing">מכין סנכרון…</string>
-    <string name="drive_sync_uploading">מעלה חודש %1$d מתוך %2$d</string>
-    <string name="drive_this_phone">הטלפון הזה</string>
-    <string name="drive_this_phone_header">הטלפון הזה</string>
-    <string name="drive_this_phone_subtitle">המכשיר שבתורו הטלפון הזה מגבה</string>
-    <string name="drive_restore_confirm_title">לשחזר בתור %1$s?</string>
-    <string name="drive_restore_confirm_body">הטלפון הזה יהפוך ל-%1$s. היסטוריית ההאזנה וההגדרות שלו יחליפו את אלו של הטלפון הזה, ומעכשיו הוא יסתנכרן בתור %1$s. התחברויות אינן נכללות.</string>
-    <string name="drive_disconnect_confirm_body">הסנכרון ייפסק. כל מה שכבר נמצא ב-Drive יישמר, וההאזנה מהמכשירים האחרים שלך תוסר מ-Replay בטלפון הזה עד לחיבור מחדש.</string>
-    <string name="drive_backup_row_subtitle">גיבוי וסנכרון של Replay בין המכשירים שלך</string>
-    <string name="drive_over_cellular">סנכרון בחבילת גלישה</string>
-    <string name="drive_over_cellular_subtitle">כשכבוי, סנכרונים אוטומטיים ממתינים ל-Wi-Fi</string>
-    <string name="automix_art_transition">מעבר עטיפות</string>
-    <string name="automix_art_transition_subtitle">ממזג בעדינות את העטיפות בין שירים במהלך AutoMix.</string>
-    <string name="automix_mini_art_transition">מעבר עטיפות בנגן המוקטן</string>
-    <string name="automix_mini_art_transition_subtitle">מציג מעברי עטיפות בנגן המוקטן במהלך AutoMix.</string>
-    <string name="show_best_part">כפתור החלק הטוב ביותר</string>
-    <string name="show_best_part_subtitle">כפתור על העטיפה שמדלג לחלק בשיר שמשמיעים שוב הכי הרבה</string>
-    <string name="replay_year_open">פתיחת ה-Replay שלך %1$s</string>
-    <string name="replay_year_building">בונים את השנה שלך…</string>
-    <string name="replay_year_opener_start">ה-</string>
-    <string name="replay_year_opener_end">שלך ב-aveu</string>
-    <string name="replay_year_opener_detail">בואו נסתכל אחורה על מה שהשמעת.</string>
-    <string name="replay_year_minutes_start">השנה האזנת במשך</string>
-    <plurals name="replay_year_minutes_word">
-        <item quantity="one">דקה</item>
-        <item quantity="two">דקות</item>
-        <item quantity="other">דקות</item>
-    </plurals>
-    <string name="replay_year_minutes_days_start">זה</string>
-    <string name="replay_year_minutes_days_value">%1$s ימים</string>
-    <string name="replay_year_minutes_hours_value">%1$s שעות</string>
-    <string name="replay_year_minutes_days_end">של מוזיקה.</string>
-    <string name="replay_year_busiest_start">היום הגדול שלך היה</string>
-    <string name="replay_year_busiest_minutes">%1$s דקות מוזיקה ביום אחד</string>
-    <string name="replay_year_busiest_song">בעיקר %1$s</string>
-    <string name="replay_year_clock_start">התעוררת לחיים בסביבות</string>
-    <string name="replay_year_night_owl">ינשוף לילה</string>
-    <string name="replay_year_night_owl_detail">רוב ההאזנה שלך הייתה אחרי 22:00.</string>
-    <string name="replay_year_early_bird">משכים קום</string>
-    <string name="replay_year_early_bird_detail">הימים שלך התחילו עם מוזיקה לפני 10:00.</string>
-    <string name="replay_year_golden_hour">שעת הזהב</string>
-    <string name="replay_year_golden_hour_detail">בערבים המוזיקה יצאה החוצה.</string>
-    <string name="replay_year_daytime">חולם בשעות היום</string>
-    <string name="replay_year_daytime_detail">המוזיקה המשיכה לנגן אצלך לאורך כל היום.</string>
-    <string name="replay_year_all_day">מסביב לשעון</string>
-    <string name="replay_year_all_day_detail">בוקר, צהריים או לילה – תמיד משהו התנגן.</string>
-    <string name="replay_year_genres_start">הסאונד שלך השנה</string>
-    <string name="replay_year_artist_start">האמן המוביל שלך השנה היה…</string>
-    <string name="replay_year_minutes_together">%1$s דקות ביחד</string>
-    <string name="replay_year_top_artists">האמנים המובילים שלך</string>
-    <string name="replay_year_song_start">והשיר של השנה שלך…</string>
-    <plurals name="replay_year_played_times">
-        <item quantity="one">הושמע פעם אחת</item>
-        <item quantity="two">הושמע %1$s פעמים</item>
-        <item quantity="other">הושמע %1$s פעמים</item>
-    </plurals>
-    <string name="replay_year_top_songs">שאר השירים המובילים שלך</string>
-    <string name="replay_year_albums">אלבומים שחיית בתוכם</string>
-    <string name="replay_year_months">השנה שלך, חודש אחר חודש</string>
-    <string name="replay_year_discovery_start">השנה גילית</string>
-    <plurals name="replay_year_songs_word">
-        <item quantity="one">שיר</item>
-        <item quantity="two">שירים</item>
-        <item quantity="other">שירים</item>
-    </plurals>
-    <plurals name="replay_year_artists_word">
-        <item quantity="one">אמן</item>
-        <item quantity="two">אמנים</item>
-        <item quantity="other">אמנים</item>
-    </plurals>
-    <plurals name="replay_year_albums_word">
-        <item quantity="one">אלבום</item>
-        <item quantity="two">אלבומים</item>
-        <item quantity="other">אלבומים</item>
-    </plurals>
-    <string name="replay_year_summary_title">ה-%1$s שלך</string>
-    <string name="replay_year_summary_artists">אמנים מובילים</string>
-    <string name="replay_year_summary_songs">שירים מובילים</string>
-    <string name="replay_year_summary_minutes">דקות האזנה</string>
-    <string name="replay_year_mute">השתקת הסיפור</string>
-    <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
-    <string name="automix_model_beat">Beat detection model</string>
-    <string name="automix_model_vocals">Vocal separation model</string>
-    <string name="automix_model_install">Install · %1$d MB</string>
-    <string name="automix_model_installing">Downloading… %1$d%%</string>
-    <string name="automix_model_installed">Installed · %1$d MB · Tap to remove</string>
-    <string name="automix_model_failed_single">Download failed · Tap to retry</string>
-    <string name="automix_model_source_action">Source</string>
-    <string name="automix_model_source_title">AI model source</string>
-    <string name="automix_model_source_message">Paste a direct HTTPS download URL, including a GitHub raw or release asset URL. The downloaded file must match the aveu model size and SHA-256 checks.</string>
-    <string name="automix_model_source_hint">HTTPS model URL</string>
-    <string name="automix_model_source_reset">aveu GitHub</string>
-    <string name="automix_model_source_invalid">Enter a valid HTTPS URL.</string>
-    <string name="persian">פרסית</string>
-    <string name="download_artist_catalog">הורדת קטלוג האמן</string>
-    <string name="preparing_artist_catalog">מכין את קטלוג האמן…</string>
-    <string name="source_requires_original_app">המקור הזה מקבל הרשאות רק מהיישום הרשמי שלו.</string>
-    <string name="app_icon_black_on_white">שחור על לבן</string>
-    <string name="app_icon_white_on_black">לבן על שחור</string>
-  <string name="navigation_bar_size">גודל סרגל הניווט</string>
-  <string name="navigation_bar_size_subtitle">הגדלת סרגל הניווט התחתון.</string>
-  <string name="mini_player_size">גודל הנגן הממוזער</string>
-  <string name="mini_player_size_subtitle">הגדלת הנגן הממוזער.</string>
-  <string name="size_percent">%1$d%%</string>
-    <string name="share_listening_status">שיתוף מצב ההאזנה</string>
-    <string name="share_listening_status_detail">לכלול את הנגן בספירה הציבורית של המאזינים הפעילים ב-aveu בזמן השמעת מוזיקה.</string>
-    <string name="navigation_text_size">גודל טקסט הניווט</string>
-    <string name="navigation_text_size_subtitle">שינוי גודל התוויות בסרגל הניווט התחתון בנפרד מהסרגל ומהסמלים.</string>
-    <string name="search_source_all">הכול</string>
-    <string name="youtube_music_source_detail">שימוש ב-YouTube Music לשמע. הבית, הרדיו והחיפוש עדיין יכולים להשתמש בקטלוג שלו.</string>
+    <string name="automix_overview">סקירת Automix</string>
+    <string name="diwali_title">daze מאחלת לך דיוואלי שמח</string>
+    <string name="diwali_subtitle">שחג האורות הזה ימלא את ביתך בשמחה ואת ימיך במוזיקה.</string>
+    <string name="diwali_cta">בואו נחגוג</string>
+    <string name="excor_fallback">גיבוי eXcor</string>
+    <string name="excor_fallback_subtitle">כש-InnerTube לא מוצא זרם, לנסות את eXcor לפני המחלץ האיטי יותר</string>
+    <string name="radio">רדיו</string>
+    <string name="search_stations">חיפוש תחנות</string>
+    <string name="couldnt_load_radio">לא ניתן לטעון תחנות</string>
+    <string name="radio_no_stations">אין תחנות</string>
+    <string name="hide_radio_tab">הסתרת לשונית הרדיו</string>
+    <string name="hide_radio_tab_subtitle">מסיר את תחנות הרדיו החי מסרגל הלשוניות</string>
+    <string name="radio_intro_title">רדיו חי</string>
+    <string name="radio_intro_body">תחנות חיות מכל העולם. לא בשבילך? אפשר להסתיר את הלשונית הזו.</string>
+    <string name="radio_intro_keep">להשאיר רדיו</string>
+    <string name="radio_intro_later">אפשר להסתיר את לשונית הרדיו בכל עת בהגדרות > שונות.</string>
+    <string name="podcasts">פודקאסטים</string>
+    <string name="hide_podcasts_tab">הסתרת לשונית הפודקאסטים</string>
+    <string name="hide_podcasts_tab_subtitle">מסיר את הפודקאסטים מסרגל הלשוניות</string>
+    <string name="podcasts_intro_body">תוכניות ופרקים מ-YouTube Music. לא בשבילך? אפשר להסתיר את הלשונית הזו.</string>
+    <string name="podcasts_intro_keep">להשאיר פודקאסטים</string>
+    <string name="podcasts_intro_later">אפשר להסתיר את לשונית הפודקאסטים בכל עת בהגדרות &gt; שונות.</string>
+    <string name="support_tip_title">נהנים מ-daze?</string>
+    <string name="support_tip_body">daze חינמית ונבנית על ידי אדם אחד. טיפ קטן עוזר לה להמשיך.</string>
+    <string name="support_tip_action">טיפ ב-Ko-fi</string>
+    <string name="support_star_title">אוהבים את daze?</string>
+    <string name="support_star_body">כוכב ב-GitHub עוזר ליותר אנשים למצוא אותה.</string>
+    <string name="support_star_action">כוכב ב-GitHub</string>
+    <string name="not_now">לא עכשיו</string>
+    <string name="dont_show_again">לא להציג שוב</string>
+    <string name="recognize_song">זיהוי שיר</string>
+    <string name="recognize_listening">מאזין…</string>
+    <string name="recognize_matching">מחפש את השיר…</string>
+    <string name="recognize_listening_body">קרבו את הטלפון למוזיקה.</string>
+    <string name="recognize_no_match">אין התאמה</string>
+    <string name="recognize_no_match_body">לא הצלחתי לזהות. נסו שוב קרוב יותר למוזיקה.</string>
+    <string name="recognize_find">חיפוש ב-daze</string>
+    <string name="car_mode">daze Car</string>
+    <string name="car_mode_subtitle">למערכות שמע ברכב: לרוחב, והמסך נשאר דולק</string>
+    <string name="classic_search">חיפוש קלאסי</string>
+    <string name="classic_search_subtitle">דף חיפוש פשוט במקום אריחי הקטגוריות הצבעוניים</string>
+    <string name="enable_youtube_search">הפעלת חיפוש ב-YouTube</string>
+    <string name="enable_youtube_search_subtitle">מוסיף מסנן YouTube לסרטונים שמעבר ל-YouTube Music</string>
+    <string name="audio_effects">אפקטי שמע</string>
+    <string name="audio_rotation">סיבוב 8D</string>
+    <string name="audio_rotation_subtitle">מעביר צליל סטריאו בין שמאל לימין בלי לשנות את מהירות הנגינה. מומלץ להשתמש באוזניות.</string>
+    <string name="audio_rotation_time">זמן סיבוב</string>
+    <string name="audio_effect_seconds">%1$d שנ׳</string>
+    <string name="audio_reverb">הדהוד</string>
+    <string name="audio_reverb_subtitle">מוסיף הדהוד חדר עדין לנגינת PCM.</string>
+    <string name="audio_reverb_amount">עוצמת ההדהוד</string>
+    <string name="audio_effects_onboarding">הצליל שלך, בדרך שלך.</string>
+    <string name="audio_effects_onboarding_detail">אפשר לנסות אפקטי שמע ולכוון אותם בכל עת בהגדרות הנגינה.</string>
+    <string name="auto_download_listened_songs">&#x5d4;&#x5d5;&#x5e8;&#x5d3;&#x5d4; &#x5d0;&#x5d5;&#x5d8;&#x5d5;&#x5de;&#x5d8;&#x5d9;&#x5ea; &#x5e9;&#x5dc; &#x5e9;&#x5d9;&#x5e8;&#x5d9;&#x5dd; &#x5e9;&#x5d4;&#x5d0;&#x5d6;&#x5e0;&#x5ea; &#x5dc;&#x5d4;&#x5dd;</string>
+    <string name="auto_download_listened_songs_subtitle">&#x5e9;&#x5d5;&#x5de;&#x5e8; &#x5e9;&#x5d9;&#x5e8; &#x5dc;&#x5d4;&#x5e4;&#x5e2;&#x5dc;&#x5d4; &#x5d1;&#x5de;&#x5e6;&#x5d1; &#x5dc;&#x5d0; &#x5de;&#x5e7;&#x5d5;&#x5d5;&#x5df; &#x5dc;&#x5d0;&#x5d7;&#x5e8; &#x5d4;&#x5d0;&#x5d6;&#x5e0;&#x5d4; &#x5de;&#x5e1;&#x5e4;&#x5e7;&#x5ea;. &#x5d0;&#x5e4;&#x5e9;&#x5e8; &#x5dc;&#x5e9;&#x5e0;&#x5d5;&#x5ea; &#x5d0;&#x5ea; &#x5d4;&#x5d0;&#x5d9;&#x5db;&#x5d5;&#x5ea; &#x5d1;&#x5d4;&#x5d2;&#x5d3;&#x5e8;&#x5d5;&#x5ea; &#x5d4;&#x5d4;&#x5d5;&#x5e8;&#x5d3;&#x5d5;&#x5ea;.</string>
+    <string name="recognize_choose_body">בחרו צליל בקרבת מקום או שמע שמתנגן במכשיר הזה.</string>
+    <string name="recognize_nearby_sound">צליל בקרבת מקום</string>
+    <string name="recognize_device_audio">שמע במכשיר הזה</string>
+    <string name="recognize_device_listening_body">מקשיב למדיה שמאפשרת לכידת שמע. אפליקציות מסוימות חוסמות זאת.</string>
+    <string name="recognize_permission_denied">נדרשת גישה למיקרופון כדי לזהות שמע. אפשרו אותה בהרשאות האפליקציה ונסו שוב.</string>
+    <string name="recognize_capture_cancelled">ההרשאה של Android לצילום מסך בוטלה.</string>
+    <string name="recognize_capture_stopped">Android עצרה את לכידת השמע.</string>
+    <string name="recognize_device_capture_failed">לא ניתן ללכוד שמע שמתנגן במכשיר הזה.</string>
+    <string name="recognize_device_unsupported">זיהוי שמע מהמכשיר דורש Android 10 ומעלה.</string>
+    <string name="recognize_no_capturable_audio">לא היה שמע זמין ללכידה. ייתכן שאפליקציית הניגון חוסמת זאת.</string>
+    <string name="recognize_error">הזיהוי אינו זמין</string>
+    <string name="recognize_again">בחירת מקור אחר</string>
+    <string name="recognize_notification_channel">זיהוי שירים</string>
+    <string name="recognize_notification_title">מזהה שיר</string>
+    <string name="recognize_notification_body">מקשיב לשמע במכשיר הזה</string>
 </resources>

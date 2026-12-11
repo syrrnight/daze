@@ -1,0 +1,25 @@
+{
+  "name": "daze-listen",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/party.test.ts test/render-server.test.ts test/canvas.test.ts test/canvas-route.test.ts test/downloads.test.ts test/telegram-addon.test.ts",
+    "e2e": "node test/e2e.ts",
+    "dev": "wrangler dev",
+    "start:render": "node --experimental-strip-types src/render-server.ts",
+    "dev:telegram-addon": "wrangler dev --config wrangler.telegram.toml",
+    "check": "wrangler deploy --dry-run --outdir dist",
+    "check:telegram-addon": "wrangler deploy --dry-run --config wrangler.telegram.toml --outdir dist-telegram-addon",
+    "deploy:telegram-addon": "wrangler deploy --config wrangler.telegram.toml",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "ws": "8.21.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261108.1",
+    "typescript": "7.0.2",
+    "wrangler": "4.158.0"
+  }
+}

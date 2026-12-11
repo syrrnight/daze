@@ -1,0 +1,15 @@
+name = "daze-telegram-addon"
+main = "src/telegram-addon.ts"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "daze-telegram-addon"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations/telegram"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "daze-telegram-media"
+

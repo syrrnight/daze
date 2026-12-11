@@ -1,24 +1,4 @@
-/*
- * Ported from Orchard (https://github.com/SFG5453/Orchard).
- *
- * Copyright (C) 2026 SFG545 (original Orchard implementation)
- * Copyright (C) 2026 Kushagra Singh (aveu adaptation)
- *
- * Orchard's original source is licensed under the GNU Affero General Public
- * License, version 3 or later. Per AGPLv3 section 13, this file is combined
- * here into aveu -- a work licensed under the GNU General Public
- * License, version 3 or later -- and remains itself governed by the AGPLv3
- * as part of that combination.
- *
- * This program is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
- * General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
-
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // JNI bridge to the vocal-separation front end.
 //
 // Unlike the mel front end this one is stereo and linear-frequency, because
@@ -38,13 +18,12 @@ extern "C" {
 // mirroring the planar layout the front end wants and avoiding a deinterleave
 // on either side of the boundary.
 JNIEXPORT jfloatArray JNICALL
-Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeCompute(
+Java_app_daze_night_playback_smart_VocalSpectrogram_nativeCompute(
     JNIEnv* env,
     jclass /* clazz */,
     jfloatArray left,
     jfloatArray right,
     jdouble sample_rate) {
-  if (left == nullptr || right == nullptr) return nullptr;
   const jsize left_count = env->GetArrayLength(left);
   const jsize right_count = env->GetArrayLength(right);
 
@@ -54,8 +33,8 @@ Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeCompute(
   if (left_count > 0) env->GetFloatArrayRegion(left, 0, left_count, channels[0].data());
   if (right_count > 0) env->GetFloatArrayRegion(right, 0, right_count, channels[1].data());
 
-  const aveu::smart::VocalSpectrogram spectrogram =
-      aveu::smart::ComputeVocalSpectrogram(channels, sample_rate);
+  const daze::smart::VocalSpectrogram spectrogram =
+      daze::smart::ComputeVocalSpectrogram(channels, sample_rate);
 
   const jsize produced = static_cast<jsize>(spectrogram.values.size());
   jfloatArray result = env->NewFloatArray(produced);
@@ -67,27 +46,27 @@ Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeCompute(
 }
 
 JNIEXPORT jint JNICALL
-Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeBins(
+Java_app_daze_night_playback_smart_VocalSpectrogram_nativeBins(
     JNIEnv* /* env */, jclass /* clazz */) {
-  return static_cast<jint>(aveu::smart::kVocalSpectrogramBins);
+  return static_cast<jint>(daze::smart::kVocalSpectrogramBins);
 }
 
 JNIEXPORT jdouble JNICALL
-Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeSampleRate(
+Java_app_daze_night_playback_smart_VocalSpectrogram_nativeSampleRate(
     JNIEnv* /* env */, jclass /* clazz */) {
-  return aveu::smart::kVocalSpectrogramSampleRate;
+  return daze::smart::kVocalSpectrogramSampleRate;
 }
 
 JNIEXPORT jint JNICALL
-Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeHop(
+Java_app_daze_night_playback_smart_VocalSpectrogram_nativeHop(
     JNIEnv* /* env */, jclass /* clazz */) {
-  return static_cast<jint>(aveu::smart::kVocalSpectrogramHop);
+  return static_cast<jint>(daze::smart::kVocalSpectrogramHop);
 }
 
 JNIEXPORT jint JNICALL
-Java_app_aveu_night_playback_smart_VocalSpectrogram_nativeFftSize(
+Java_app_daze_night_playback_smart_VocalSpectrogram_nativeFftSize(
     JNIEnv* /* env */, jclass /* clazz */) {
-  return static_cast<jint>(aveu::smart::kVocalSpectrogramFft);
+  return static_cast<jint>(daze::smart::kVocalSpectrogramFft);
 }
 
 }  // extern "C"

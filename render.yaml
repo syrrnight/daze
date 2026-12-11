@@ -1,11 +1,31 @@
 services:
   - type: web
-    name: aveu-listen-together
+    name: daze-listen-together
     runtime: node
     plan: free
     region: frankfurt
-    rootDir: core/listen-together
-    buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    rootDir: core/worker
+    buildCommand: npm ci
+    startCommand: npm run start:render
     healthCheckPath: /healthz
-    numInstances: 1
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+
+  - type: web
+    name: daze-media-addons
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: core/addons/self-hosted
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ADDON_ACCESS_TOKEN
+        # The service accepts URL-safe tokens; supply the 64-character hex value from the setup guide.
+        sync: false
+      - key: ADDON_PUBLIC_BASE_URL
+        value: https://daze-media-addons.onrender.com

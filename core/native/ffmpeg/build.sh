@@ -1,23 +1,12 @@
 #!/usr/bin/env bash
-# Builds app/src/main/jniLibs/<abi>/libffmpegJNI.so: Media3's FFmpeg audio
+# Builds app/android/mobile/src/main/jniLibs/<abi>/libffmpegJNI.so: Media3's FFmpeg audio
 # decoder JNI (ffmpeg_jni.cc, beside this script) statically linked against
 # libavcodec + libavutil from librempeg.
-#
-# Why librempeg rather than FFmpeg: it is the only FFmpeg line with an AC-4
-# decoder, and AC-4 is what Dolby music downloads increasingly come as. Phones
-# with Dolby's own decoder never reach this library for it — the FFmpeg
-# renderer sits after MediaCodec in PlaybackService — so this is what plays
-# AC-4 everywhere else, along with ALAC, E-AC-3/AC-3, TrueHD and DTS.
-#
 # Licence: built with --enable-gpl --enable-version3 and without --enable-agpl
 # (in librempeg only avfilter's frame threading and the ffmpeg CLI are AGPL,
 # and neither is built), so the result is GPLv3, like the app. libavfilter is
 # built — librempeg's libavcodec will not configure without it — but with
 # --disable-everything it carries no filters.
-#
-# Run from any bash with GNU make, e.g. MSYS2 on Windows:
-# Needs: git, make, a host C compiler (HOST_CC, default gcc — configure only
-# probes it), and an Android NDK (ANDROID_NDK or the one pinned below).
 set -euo pipefail
 
 LIBREMPEG_URL=https://github.com/librempeg/librempeg
@@ -42,7 +31,6 @@ DECODERS=ac4,alac,ac3,eac3,truehd,mlp,dca,flac,mp3,aac,vorbis,opus,pcm_alaw,pcm_
 SRC="$WORK/librempeg"
 if [ ! -d "$SRC/.git" ]; then
     mkdir -p "$WORK"
-    # autocrlf off: configure is a shell script and dies on CRLF.
     git -c core.autocrlf=false clone "$LIBREMPEG_URL" "$SRC"
 fi
 git -C "$SRC" -c core.autocrlf=false fetch --depth 1 origin "$LIBREMPEG_COMMIT" 2>/dev/null || true
@@ -53,9 +41,6 @@ build_abi() {
     local prefix="$WORK/prefix/$abi"
     echo "==> $abi"
     cd "$SRC"
-    # In-tree on purpose: an out-of-tree build writes absolute source paths
-    # into the .d files, and on Windows those carry a drive colon make
-    # cannot parse. One tree, cleaned between ABIs.
     [ -f ffbuild/config.mak ] && make -s distclean >/dev/null 2>&1 || true
     ./configure \
         --prefix="$prefix" \
@@ -79,11 +64,8 @@ build_abi() {
 
     local out="$REPO/app/android/mobile/src/main/jniLibs/$abi"
     mkdir -p "$out"
-    # The NDK compiler is a native binary: on MSYS a path glued to a flag
-    # (-I/d/...) reaches it untranslated, so hand it Windows paths there.
     local native_prefix="$prefix"
     command -v cygpath >/dev/null && native_prefix="$(cygpath -m "$prefix")"
-    # avcodec and avfilter reference each other in librempeg, hence the group.
     "$TC/clang++$EXE" --target="$triple$API" -shared -fPIC -O2 -fvisibility=hidden \
         -I"$native_prefix/include" "$HERE/ffmpeg_jni.cc" \
         -L"$native_prefix/lib" \
@@ -100,7 +82,6 @@ for abi in $ABIS; do
     case $abi in
         arm64-v8a) build_abi arm64-v8a aarch64-linux-android aarch64 armv8-a "" "" ;;
         armeabi-v7a) build_abi armeabi-v7a armv7a-linux-androideabi arm armv7-a "-mfpu=neon -mfloat-abi=softfp" "--enable-neon" ;;
-        # No nasm on the build machine; x86_64 is the emulator, not a phone.
         x86_64) build_abi x86_64 x86_64-linux-android x86_64 x86-64 "" "--disable-x86asm" ;;
         *) echo "unknown ABI $abi" >&2; exit 1 ;;
     esac

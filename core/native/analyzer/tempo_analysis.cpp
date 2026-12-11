@@ -1,24 +1,4 @@
-/*
- * Ported from Orchard (https://github.com/SFG5453/Orchard).
- *
- * Copyright (C) 2026 SFG545 (original Orchard implementation)
- * Copyright (C) 2026 Kushagra Singh (AVEU adaptation)
- *
- * Orchard's original source is licensed under the GNU Affero General Public
- * License, version 3 or later. Per AGPLv3 section 13, this file is combined
- * here into AVEU -- a work licensed under the GNU General Public
- * License, version 3 or later -- and remains itself governed by the AGPLv3
- * as part of that combination.
- *
- * This program is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
- * General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- */
-
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Offline tempo and beat-grid estimation, entirely DSP (autocorrelation plus a
 // phase-locked tracking loop) -- no ML model. All spectra, envelopes, scores,
 // and event vectors are call-owned allocations; this file has no
@@ -39,7 +19,7 @@
 #include <numeric>
 #include <vector>
 
-namespace aveu::smart {
+namespace daze::smart {
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
@@ -550,4 +530,4 @@ TempoResult AnalyzeTempo(
   return result;
 }
 
-}  // namespace aveu::smart
+}  // namespace daze::smart
