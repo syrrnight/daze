@@ -1,0 +1,102 @@
+package server
+
+import (
+	"crypto/subtle"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/syrrnight/daze/hires-addon/config"
+	"github.com/syrrnight/daze/hires-addon/stats"
+)
+
+// Handler exposes operational endpoints while provider-backed addon routes are
+// being migrated. It deliberately does not advertise an incomplete manifest.
+type Handler struct {
+	settings config.Settings
+	stats *stats.TrafficStats
+	started time.Time
+}
+
+func NewHandler(settings config.Settings, traffic *stats.TrafficStats) http.Handler {
+	if traffic == nil {
+		traffic = stats.New("")
+	}
+	h := &Handler{settings: settings, stats: traffic, started: time.Now()}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", h.root)
+	mux.HandleFunc("/healthz", h.health)
+	mux.HandleFunc("/readyz", h.ready)
+	mux.HandleFunc("/stats", h.privateStats)
+	return h.secure(mux)
+}
+
+func (h *Handler) root(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error":"not_found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"addon": h.settings.AddonName,
+		"version": h.settings.AddonVersion,
+		"status": "starting",
+	})
+}
+
+func (h *Handler) health(w http.ResponseWriter, r *http.Request) {
+	ready := h.settings.QobuzConfigured()
+	status := "degraded"
+	if ready { status = "ok" }
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": status,
+		"addon": h.settings.AddonName,
+		"version": h.settings.AddonVersion,
+		"uptime_seconds": int64(time.Since(h.started).Seconds()),
+		"provider_configured": ready,
+	})
+}
+
+func (h *Handler) ready(w http.ResponseWriter, r *http.Request) {
+	ready := h.settings.QobuzConfigured()
+	code := http.StatusServiceUnavailable
+	if ready { code = http.StatusOK }
+	writeJSON(w, code, map[string]any{"ready":ready, "provider_configured":ready})
+}
+
+func (h *Handler) privateStats(w http.ResponseWriter, r *http.Request) {
+	if h.settings.StatsToken == "" {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error":"not_found"})
+		return
+	}
+	provided := r.Header.Get("X-Stats-Token")
+	if len(provided) != len(h.settings.StatsToken) || subtle.ConstantTimeCompare([]byte(provided), []byte(h.settings.StatsToken)) != 1 {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error":"unauthorized"})
+		return
+	}
+	writeJSON(w, http.StatusOK, h.stats.Snapshot())
+}
+
+func (h *Handler) secure(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		if r.TLS != nil || (h.settings.TrustProxyHeaders && strings.EqualFold(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]), "https")) {
+			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error":"method_not_allowed"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
