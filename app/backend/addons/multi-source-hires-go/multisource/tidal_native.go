@@ -63,10 +63,10 @@ func (r *NativeTidalResolver) refresh(ctx context.Context)error{
 	req,err:=http.NewRequestWithContext(ctx,http.MethodPost,strings.TrimRight(r.AuthBase,"/")+"/token",strings.NewReader(form.Encode()));if err!=nil{return err}
 	req.Header.Set("Content-Type","application/x-www-form-urlencoded");req.Header.Set("Accept","application/json")
 	resp,err:=r.Client.Do(req);if err!=nil{return fmt.Errorf("Tidal token refresh failed: %w",err)};defer resp.Body.Close()
-	var payload struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresIn int64 `json:"expires_in"`}
+	var payload struct{AccessToken string `json:"access_token"`;RefreshToken string `json:"refresh_token"`;ExpiresIn int64 `json:"expires_in"`;User struct{UserID string `json:"userId"`;CountryCode string `json:"countryCode"`} `json:"user"`}
 	if err:=json.NewDecoder(io.LimitReader(resp.Body,1<<20)).Decode(&payload);err!=nil{return fmt.Errorf("invalid Tidal token response")}
 	if resp.StatusCode!=http.StatusOK||payload.AccessToken==""{return fmt.Errorf("Tidal token refresh rejected (HTTP %d)",resp.StatusCode)}
-	r.AccessToken=payload.AccessToken;if payload.RefreshToken!=""{r.RefreshToken=payload.RefreshToken};if payload.ExpiresIn<=0{payload.ExpiresIn=86400};r.ExpiresAt=time.Now().Add(time.Duration(payload.ExpiresIn)*time.Second)
+	r.AccessToken=payload.AccessToken;if payload.RefreshToken!=""{r.RefreshToken=payload.RefreshToken};if payload.ExpiresIn<=0{payload.ExpiresIn=86400};r.ExpiresAt=time.Now().Add(time.Duration(payload.ExpiresIn)*time.Second);if payload.User.UserID!=""{r.UserID=payload.User.UserID};if payload.User.CountryCode!=""{r.CountryCode=strings.ToUpper(payload.User.CountryCode)}
 	return nil
 }
 
