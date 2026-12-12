@@ -1,0 +1,20 @@
+name = "daze-link"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+routes = [
+  { pattern = "link.daze.icu", custom_domain = true },
+]
+
+[[durable_objects.bindings]]
+name = "INBOX"
+class_name = "Inbox"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Inbox"]
+
+# Calls through the relay: 60 a minute per IP.
+[[ratelimits]]
+name = "CALL_LIMIT"
+namespace_id = "1101"
+simple = { limit = 60, period = 60 }

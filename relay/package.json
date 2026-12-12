@@ -1,0 +1,1 @@
+{ "name": "daze-link-relay", "private": true, "scripts": { "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4", "@cloudflare/workers-types": "^4", "typescript": "^5" } }
