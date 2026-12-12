@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://aveu-syrrnight.syrrnight.workers.dev/sitemap.xml

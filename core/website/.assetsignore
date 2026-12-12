@@ -1,8 +1,0 @@
-worker.js
-wrangler.jsonc
-vercel.json
-api/**
-test/**
-dist-check/**
-.wrangler/**
-README.md

@@ -1,5 +1,0 @@
-{
-    global:
-        Java_app_daze_night_playback_audio_bitperfect_*;
-    local: *;
-};
